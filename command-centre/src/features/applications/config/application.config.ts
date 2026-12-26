@@ -1,6 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import {
+  ArrowLeftRight,
+  Bell,
   BookOpen,
+  Boxes,
   Briefcase,
   Building,
   Building2,
@@ -8,12 +11,14 @@ import {
   Compass,
   FolderKanban,
   Globe,
+  History,
   Home,
   ImageIcon,
   MessagesSquare,
   Newspaper,
   Package,
   PenLine,
+  Receipt,
   Sandwich,
   ShoppingCart,
   Star,
@@ -21,6 +26,7 @@ import {
   Tag,
   Tags,
   Truck,
+  UserCheck,
   Users,
   UtensilsCrossed,
   Warehouse,
@@ -69,6 +75,8 @@ export interface ResourceConfig {
   /** Dot-path into the app's /stats response, e.g. "products.total".
    *  Used to show a badge count without having to fetch the full tab. */
   statsKey?: string;
+  // Heterogeneous entity column definitions across apps (Coffee, Burger, Category, Image, Review)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   columns?: ColumnDef<any>[];
 }
 
@@ -171,12 +179,9 @@ export const APPLICATION_CONFIG = {
     color: "restaurant",
     entityName: "Menu",
     entityPluralName: "Menu",
-    // No /stats in the uploaded swagger for this app — badge counts only
-    // show up once a tab has actually been visited.
-    healthEndpoint: "/",
-    // GET /orders needs a bearer token and only returns the caller's own
-    // orders — /public/orders isn't deployed on this backend yet.
-    publicEndpoints: { reviews: "/reviews", orders: null },
+    statsEndpoint: "/stats",
+    healthEndpoint: "/health",
+    publicEndpoints: { reviews: "/reviews", orders: "/public/orders" },
 
     resources: defineResources([
       {
@@ -186,11 +191,12 @@ export const APPLICATION_CONFIG = {
         endpoint: "/menu",
         paginated: true,
         params: COMMERCE_ENTITY_PARAMS,
+        statsKey: "products.total",
         columns: commerceEntityColumns(UtensilsCrossed, "restaurant", "per plate"),
       },
-      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/menu-categories", columns: categoryColumns },
-      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/menu-images", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", columns: reviewColumns },
+      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/menu-categories", statsKey: "categories.total", columns: categoryColumns },
+      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/menu-images", statsKey: "images.total", columns: imageColumns },
+      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
     ]),
   } as ApplicationConfig,
 
@@ -200,8 +206,9 @@ export const APPLICATION_CONFIG = {
     color: "burger",
     entityName: "Burger",
     entityPluralName: "Burgers",
-    healthEndpoint: "/",
-    publicEndpoints: { reviews: "/reviews", orders: null },
+    statsEndpoint: "/stats",
+    healthEndpoint: "/health",
+    publicEndpoints: { reviews: "/reviews", orders: "/public/orders" },
 
     resources: defineResources([
       {
@@ -211,11 +218,12 @@ export const APPLICATION_CONFIG = {
         endpoint: "/burgers",
         paginated: true,
         params: COMMERCE_ENTITY_PARAMS,
+        statsKey: "products.total",
         columns: commerceEntityColumns(Sandwich, "burger", "per burger"),
       },
-      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/burger-categories", columns: categoryColumns },
-      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/burger-images", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", columns: reviewColumns },
+      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/burger-categories", statsKey: "categories.total", columns: categoryColumns },
+      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/burger-images", statsKey: "images.total", columns: imageColumns },
+      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
     ]),
   } as ApplicationConfig,
 
@@ -225,8 +233,9 @@ export const APPLICATION_CONFIG = {
     color: "mart",
     entityName: "Inventory",
     entityPluralName: "Inventory",
-    healthEndpoint: "/",
-    publicEndpoints: { reviews: "/reviews", orders: null },
+    statsEndpoint: "/stats",
+    healthEndpoint: "/health",
+    publicEndpoints: { reviews: "/reviews", orders: "/public/orders" },
 
     resources: defineResources([
       {
@@ -236,11 +245,12 @@ export const APPLICATION_CONFIG = {
         endpoint: "/inventory",
         paginated: true,
         params: COMMERCE_ENTITY_PARAMS,
+        statsKey: "products.total",
         columns: commerceEntityColumns(ShoppingCart, "mart", "per item"),
       },
-      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/inventory-categories", columns: categoryColumns },
-      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/inventory-images", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", columns: reviewColumns },
+      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/inventory-categories", statsKey: "categories.total", columns: categoryColumns },
+      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/inventory-images", statsKey: "images.total", columns: imageColumns },
+      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
     ]),
   } as ApplicationConfig,
 
@@ -250,8 +260,9 @@ export const APPLICATION_CONFIG = {
     color: "ecommerce",
     entityName: "Catalog",
     entityPluralName: "Catalog",
-    healthEndpoint: "/",
-    publicEndpoints: { reviews: "/reviews", orders: null },
+    statsEndpoint: "/stats",
+    healthEndpoint: "/health",
+    publicEndpoints: { reviews: "/reviews", orders: "/public/orders" },
 
     resources: defineResources([
       {
@@ -261,11 +272,12 @@ export const APPLICATION_CONFIG = {
         endpoint: "/catalog",
         paginated: true,
         params: COMMERCE_ENTITY_PARAMS,
+        statsKey: "products.total",
         columns: commerceEntityColumns(Store, "ecommerce", "per item"),
       },
-      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/catalog-categories", columns: categoryColumns },
-      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/catalog-images", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", columns: reviewColumns },
+      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/catalog-categories", statsKey: "categories.total", columns: categoryColumns },
+      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/catalog-images", statsKey: "images.total", columns: imageColumns },
+      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
     ]),
   } as ApplicationConfig,
 
@@ -297,7 +309,7 @@ export const APPLICATION_CONFIG = {
         params: { category: { param: "categoryId", optionsFrom: "categories" } },
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/post-categories", statsKey: "categories.total" },
-      // Likes: only POST /posts/:id/like (toggle) exists — no list endpoint.
+      { key: "notifications", label: "Notifications", icon: Bell, endpoint: "/public/notifications", statsKey: "notifications.total" },
     ]),
 
     // Comments are nested: GET /posts/:postId/comments — not a flat list.
@@ -328,7 +340,7 @@ export const APPLICATION_CONFIG = {
         // no categories endpoint to build a dropdown from — search only.
         params: { search: true },
       },
-      // Likes/Stars: only POST toggle endpoints exist — no list endpoint.
+      { key: "notifications", label: "Notifications", icon: Bell, endpoint: "/public/notifications", statsKey: "notifications.total" },
     ]),
 
     // Comments are nested: GET /threads/:threadId/comments.
@@ -347,9 +359,7 @@ export const APPLICATION_CONFIG = {
     entityPluralName: "Books",
     statsEndpoint: "/stats",
     healthEndpoint: "/health",
-    // Reviews only exist per book (GET /books/:id/reviews) — no flat list
-    // to aggregate yet.
-    publicEndpoints: { reviews: null },
+    publicEndpoints: { reviews: "/public/reviews" },
 
     resources: defineResources([
       {
@@ -363,6 +373,7 @@ export const APPLICATION_CONFIG = {
       { key: "genres", label: "Genres", icon: Tags, endpoint: "/genres", statsKey: "genres.total" },
       { key: "authors", label: "Authors", icon: PenLine, endpoint: "/authors", statsKey: "authors.total" },
       { key: "publishers", label: "Publishers", icon: Building2, endpoint: "/publishers", statsKey: "publishers.total" },
+      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/public/reviews", statsKey: "reviews.total" },
     ]),
 
     // Reviews are nested per book: GET /books/:id/reviews (Opsi C).
@@ -387,17 +398,13 @@ export const APPLICATION_CONFIG = {
         key: "employees",
         label: "Employees",
         icon: Users,
-        endpoint: "/employee-profiles",
+        endpoint: "/public/employee-profiles",
         statsKey: "employees.total",
-        // GET /employee-profiles is admin-only (401 without a token).
-        requiresAuth: true,
       },
+      { key: "dependents", label: "Dependents", icon: UserCheck, endpoint: "/public/dependents", statsKey: "dependents.total" },
       { key: "departments", label: "Departments", icon: Building, endpoint: "/departments", statsKey: "departments.total" },
       { key: "jobs", label: "Jobs", icon: Briefcase, endpoint: "/jobs", statsKey: "jobs.total" },
       { key: "regions", label: "Regions", icon: Globe, endpoint: "/regions", statsKey: "regions.total" },
-      // Countries (?regionId=) and Locations (?countryId=) both require a
-      // query param — no "list everything" mode, so left out until there's
-      // a picker to drive them.
     ]),
 
     // Dependents are nested per employee
@@ -430,10 +437,12 @@ export const APPLICATION_CONFIG = {
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/product-categories", statsKey: "categories.total" },
       { key: "warehouses", label: "Warehouses", icon: Warehouse, endpoint: "/warehouses", statsKey: "warehouses.total" },
+      { key: "stocks", label: "Stocks", icon: Boxes, endpoint: "/public/stocks", statsKey: "stocks.total" },
+      { key: "movements", label: "Movements", icon: History, endpoint: "/public/movements", statsKey: "movements.total" },
+      { key: "purchases", label: "Purchases", icon: Receipt, endpoint: "/public/purchases", statsKey: "purchases.total" },
+      { key: "transfers", label: "Transfers", icon: ArrowLeftRight, endpoint: "/public/transfers", statsKey: "transfers.total" },
       { key: "suppliers", label: "Suppliers", icon: Truck, endpoint: "/suppliers", statsKey: "suppliers.total" },
       { key: "brands", label: "Brands", icon: Tag, endpoint: "/brands", statsKey: "brands.total" },
-      // Stocks requires required ?warehouseId= & ?productId= query
-      // params — no "list everything" mode, left out for now.
     ]),
   } as ApplicationConfig,
 
