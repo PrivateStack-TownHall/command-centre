@@ -26,6 +26,7 @@ export function toCommandCentreApplication(
     id: app.id,
     name: app.name,
     emoji: app.emoji,
+    rawStats: app.stats,
 
     health: {
       status: app.health?.status ?? "DOWN",

@@ -2,6 +2,7 @@ export interface CommandCentreApplication {
   id: string;
   name: string;
   emoji: string;
+  rawStats?: Record<string, unknown> | null;
 
   health: {
     status: string;
@@ -98,15 +99,39 @@ export interface CommandCentreApplication {
     application: string;
   }[];
 
-  orders: any[];
+  orders: CommandCentreOrderSummary[];
 
-  reviews: any[];
+  reviews: CommandCentreReviewSummary[];
 
-  favorites: any[];
+  favorites: unknown[];
 
-  cart: any[];
+  cart: unknown[];
 
-  payments: any[];
+  payments: unknown[];
 
-  orderStatusHistory: any[];
+  orderStatusHistory: unknown[];
+}
+
+export interface CommandCentreOrderSummary {
+  id: number | string | null;
+  orderNumber: string | null;
+  status: string | null;
+  totalAmount: number | null;
+  customerName: string | null;
+  itemCount: number;
+  createdAt: string | null;
+  user?: { fullName: string };
+  items?: unknown[];
+}
+
+export interface CommandCentreReviewSummary {
+  id: number | string | null;
+  productId: number | string | null;
+  productName: string | null;
+  rating: number | null;
+  comment: string | null;
+  customerName: string | null;
+  createdAt: string | null;
+  user?: { fullName: string };
+  product?: { name: string };
 }

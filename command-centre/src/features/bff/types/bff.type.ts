@@ -68,7 +68,7 @@ export interface BffApplication {
   ageSeconds: number | null;
   errors: Record<string, string>;
   health: BffHealth | null;
-  stats: Record<string, any> | null;
+  stats: Record<string, unknown> | null;
   monitoring: BffMonitoringSection | null;
   activities: { total: number; latest: BffActivity[] } | null;
   reviews: { total: number; averageRating: number | null; latest: BffReview[] } | null;
