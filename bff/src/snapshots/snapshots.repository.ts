@@ -13,6 +13,9 @@ import type {
 export abstract class SnapshotsRepository {
   abstract findAll(): Promise<SnapshotRecord[]>;
 
+  /** Single-row lookup by primary key so refreshes never scan the whole table. */
+  abstract findByAppId(appId: string): Promise<SnapshotRecord | null>;
+
   /**
    * Atomically marks a refresh as started. Returns false when another refresh
    * of the same app started less than `lockSeconds` ago — so many visitors,

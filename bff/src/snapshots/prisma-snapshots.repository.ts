@@ -22,13 +22,29 @@ export class PrismaSnapshotsRepository extends SnapshotsRepository {
   async findAll(): Promise<SnapshotRecord[]> {
     const rows = await this.prisma.appSnapshot.findMany();
 
-    return rows.map((row) => ({
+    return rows.map((row) => this.toRecord(row));
+  }
+
+  async findByAppId(appId: string): Promise<SnapshotRecord | null> {
+    const row = await this.prisma.appSnapshot.findUnique({ where: { appId } });
+
+    return row ? this.toRecord(row) : null;
+  }
+
+  private toRecord(row: {
+    appId: string;
+    data: Prisma.JsonValue;
+    errors: Prisma.JsonValue;
+    fetchedAt: Date | null;
+    refreshStartedAt: Date | null;
+  }): SnapshotRecord {
+    return {
       appId: row.appId,
       data: { ...emptySnapshotData(), ...(row.data as object) } as AppSnapshotData,
       errors: (row.errors ?? {}) as SectionErrors,
       fetchedAt: row.fetchedAt,
       refreshStartedAt: row.refreshStartedAt,
-    }));
+    };
   }
 
   async tryAcquireRefreshLock(appId: string, lockSeconds: number): Promise<boolean> {

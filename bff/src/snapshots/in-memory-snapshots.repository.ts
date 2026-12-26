@@ -21,6 +21,12 @@ export class InMemorySnapshotsRepository extends SnapshotsRepository {
     return [...this.records.values()].map((record) => structuredClone(record));
   }
 
+  async findByAppId(appId: string): Promise<SnapshotRecord | null> {
+    const record = this.records.get(appId);
+
+    return record ? structuredClone(record) : null;
+  }
+
   async tryAcquireRefreshLock(appId: string, lockSeconds: number): Promise<boolean> {
     const now = this.now();
     const record = this.records.get(appId);
