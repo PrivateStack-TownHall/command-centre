@@ -2,7 +2,7 @@
 
 Centralized monitoring dashboard for the Entrepreneur Topics Ecosystem.
 
-![Command Centre Banner](./src/assets/images/banner.png)
+![Command Centre Banner](./src/assets/images/banner.webp)
 
 ## Overview
 
