@@ -23,46 +23,59 @@ export class MonitoringService {
 
   /** Health of every application, with uptime over the configured window. */
   async getMonitoring() {
-    const views = await this.snapshots.getSnapshots();
-    const since = this.hoursAgo(this.uptimeWindowHours);
-    const counts = await this.repository.countHealthChecksSince(since);
+    const now = this.snapshots.clock();
+    const since = this.hoursAgo(this.uptimeWindowHours, now);
 
-    const applications = views.map((app) => ({
-      id: app.id,
-      name: app.name,
-      emoji: app.emoji,
-      group: app.group,
-      state: stateOf(app),
-      health: app.health,
-      uptimePercent: uptimePercent(counts.get(app.id)),
-      checksCounted: counts.get(app.id)?.total ?? 0,
-      freshness: app.freshness,
-      refreshing: app.refreshing,
-      fetchedAt: app.fetchedAt,
-      ageSeconds: app.ageSeconds,
-      error: app.errors.health ?? null,
-    }));
+    const [views, counts] = await Promise.all([
+      this.snapshots.getSnapshots(),
+      this.repository.countHealthChecksSince(since),
+    ]);
 
-    const count = (state: MonitoringState) =>
-      applications.filter((app) => app.state === state).length;
+    const summary = {
+      total: views.length,
+      online: 0,
+      offline: 0,
+      unknown: 0,
+      notDeployed: 0,
+    };
+
+    const applications = views.map((app) => {
+      const state = stateOf(app);
+      const appCounts = counts.get(app.id);
+
+      if (state === "online") summary.online += 1;
+      else if (state === "offline") summary.offline += 1;
+      else if (state === "unknown") summary.unknown += 1;
+      else summary.notDeployed += 1;
+
+      return {
+        id: app.id,
+        name: app.name,
+        emoji: app.emoji,
+        group: app.group,
+        state,
+        health: app.health,
+        uptimePercent: uptimePercent(appCounts),
+        checksCounted: appCounts?.total ?? 0,
+        freshness: app.freshness,
+        refreshing: app.refreshing,
+        fetchedAt: app.fetchedAt,
+        ageSeconds: app.ageSeconds,
+        error: app.errors.health ?? null,
+      };
+    });
 
     return {
-      generatedAt: new Date().toISOString(),
+      generatedAt: now.toISOString(),
       uptimeWindowHours: this.uptimeWindowHours,
-      summary: {
-        total: applications.length,
-        online: count("online"),
-        offline: count("offline"),
-        unknown: count("unknown"),
-        notDeployed: count("not-deployed"),
-      },
+      summary,
       applications,
     };
   }
 
   /** Stored health checks of one application, for an uptime/latency chart. */
   async getHistory(appId: string, hours: number) {
-    const app = this.snapshots.applications.find((item) => item.id === appId);
+    const app = this.snapshots.findApplication(appId);
 
     if (!app) {
       const known = this.snapshots.applications.map((item) => item.id).join(", ");
@@ -70,8 +83,22 @@ export class MonitoringService {
       throw new NotFoundException(`Unknown application "${appId}". Known: ${known}`);
     }
 
-    const since = this.hoursAgo(hours);
+    const since = this.hoursAgo(hours, this.snapshots.clock());
     const checks = await this.repository.findHealthChecks(appId, since);
+
+    let upCount = 0;
+    const latencies: Array<number | null> = [];
+    const serializedChecks = checks.map((check) => {
+      if (check.status === "UP") upCount += 1;
+      latencies.push(check.latencyMs);
+
+      return {
+        status: check.status,
+        reachable: check.reachable,
+        latencyMs: check.latencyMs,
+        checkedAt: check.checkedAt.toISOString(),
+      };
+    });
 
     return {
       id: app.id,
@@ -79,17 +106,9 @@ export class MonitoringService {
       emoji: app.emoji,
       since: since.toISOString(),
       hours,
-      uptimePercent: uptimePercent({
-        total: checks.length,
-        up: checks.filter((check) => check.status === "UP").length,
-      }),
-      averageLatencyMs: averageLatency(checks.map((check) => check.latencyMs)),
-      checks: checks.map((check) => ({
-        status: check.status,
-        reachable: check.reachable,
-        latencyMs: check.latencyMs,
-        checkedAt: check.checkedAt.toISOString(),
-      })),
+      uptimePercent: uptimePercent({ total: checks.length, up: upCount }),
+      averageLatencyMs: averageLatency(latencies),
+      checks: serializedChecks,
     };
   }
 
@@ -100,8 +119,8 @@ export class MonitoringService {
     return deployed?.id ?? this.snapshots.applications[0]?.id ?? "kings-brew";
   }
 
-  hoursAgo(hours: number): Date {
-    return new Date(Date.now() - hours * 60 * 60 * 1000);
+  hoursAgo(hours: number, now: Date = this.snapshots.clock()): Date {
+    return new Date(now.getTime() - hours * 60 * 60 * 1000);
   }
 }
 

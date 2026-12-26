@@ -102,16 +102,34 @@ export class UpstreamCacheService {
       const ageMs = nowMs - entry.fetchedAtMs;
 
       if (ageMs <= UPSTREAM_FRESH_TTL_MS) {
+        this.touchEntry(key, entry);
         return entry.body;
       }
 
       if (ageMs <= UPSTREAM_STALE_TTL_MS) {
+        this.touchEntry(key, entry);
         this.refreshInBackground(key, app, endpoint);
         return entry.body;
       }
     }
 
     return this.fetchAndStore(key, app, endpoint);
+  }
+
+  /** Runtime cache statistics for diagnostics. */
+  getStats() {
+    return {
+      entries: this.cache.size,
+      maxEntries: MAX_CACHE_ENTRIES,
+      inFlight: this.inFlight.size,
+      freshTtlMs: UPSTREAM_FRESH_TTL_MS,
+      staleTtlMs: UPSTREAM_STALE_TTL_MS,
+    };
+  }
+
+  private touchEntry(key: string, entry: CacheEntry): void {
+    this.cache.delete(key);
+    this.cache.set(key, entry);
   }
 
   refreshInBackground(key: string, app: ResolvedApplication, endpoint: string): void {

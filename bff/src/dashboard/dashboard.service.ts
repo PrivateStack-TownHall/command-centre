@@ -20,7 +20,7 @@ export class DashboardService {
     const applications = await this.snapshots.getSnapshots();
 
     return {
-      generatedAt: new Date().toISOString(),
+      generatedAt: this.snapshots.clock().toISOString(),
       summary: this.summarize(applications),
       latestReviews: this.mergeLatest(applications, (app) => app.reviews?.latest, limit),
       latestOrders: this.mergeLatest(applications, (app) => app.orders?.latest, limit),
@@ -34,8 +34,10 @@ export class DashboardService {
   }
 
   summarize(applications: AppSnapshotView[]) {
-    const deployed = applications.filter((app) => app.deployed);
-
+    let deployed = 0;
+    let online = 0;
+    let offline = 0;
+    let refreshing = 0;
     let reviewCount = 0;
     let ratingSum = 0;
     let ratedReviews = 0;
@@ -43,6 +45,14 @@ export class DashboardService {
     const ordersByStatus: Record<string, number> = {};
 
     for (const app of applications) {
+      if (app.deployed) {
+        deployed += 1;
+        if (app.health?.status === "UP") online += 1;
+        else if (app.health?.status === "DOWN") offline += 1;
+      }
+
+      if (app.refreshing) refreshing += 1;
+
       if (app.reviews) {
         reviewCount += app.reviews.total;
         if (app.reviews.averageRating !== null) {
@@ -62,10 +72,10 @@ export class DashboardService {
 
     return {
       applications: applications.length,
-      deployed: deployed.length,
-      online: deployed.filter((app) => app.health?.status === "UP").length,
-      offline: deployed.filter((app) => app.health?.status === "DOWN").length,
-      refreshing: applications.filter((app) => app.refreshing).length,
+      deployed,
+      online,
+      offline,
+      refreshing,
       reviews: {
         total: reviewCount,
         averageRating: ratedReviews ? Math.round((ratingSum / ratedReviews) * 100) / 100 : null,
