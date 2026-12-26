@@ -7,11 +7,13 @@ import { PrismaModule } from "./prisma/prisma.module";
 import { HealthModule } from "./health/health.module";
 import { MonitoringModule } from "./monitoring/monitoring.module";
 import { SnapshotsModule } from "./snapshots/snapshots.module";
+import { UpstreamCacheModule } from "./upstream-cache/upstream-cache.module";
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     PrismaModule,
+    UpstreamCacheModule,
     SnapshotsModule,
     DashboardModule,
     MonitoringModule,

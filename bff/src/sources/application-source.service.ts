@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 
 import type { ResolvedApplication } from "../config/applications.config";
 import {
@@ -10,6 +10,7 @@ import type {
   SectionErrors,
   SnapshotSection,
 } from "../snapshots/snapshot.types";
+import { UpstreamCacheService } from "../upstream-cache/upstream-cache.service";
 
 import {
   normalizeHealth,
@@ -29,7 +30,10 @@ export interface CollectResult {
 /** Fetches one application's sections from its backend. */
 @Injectable()
 export class ApplicationSourceService {
-  constructor(readonly http: UpstreamHttpClient) {}
+  constructor(
+    readonly http: UpstreamHttpClient,
+    @Optional() readonly upstreamCache?: UpstreamCacheService,
+  ) {}
 
   /**
    * Sections are fetched in parallel and independently. A section that fails
@@ -62,6 +66,7 @@ export class ApplicationSourceService {
 
         try {
           const response = await this.http.get(app.baseUrl, endpoint);
+          this.upstreamCache?.seed(app.id, endpoint, response.body);
           apply(response.body, response.latencyMs);
         } catch (error) {
           errors[section] = describeUpstreamError(error);
