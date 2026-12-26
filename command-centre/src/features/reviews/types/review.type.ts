@@ -1,20 +1,20 @@
 export interface Review {
-  id: number;
-  userId: number;
-  productId: number;
+  id: number | string;
+  userId: number | string;
+  productId: number | string;
   rating: number;
   /** Optional in every backend's CreateReviewDto — may be null/missing. */
   comment?: string | null;
   createdAt?: string;
 
   user?: {
-    id: number;
+    id: number | string;
     email: string;
     fullName: string;
   };
 
   product?: {
-    id: number;
+    id: number | string;
     name: string;
     description?: string;
     imageUrl?: string;

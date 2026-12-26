@@ -6,7 +6,7 @@ import type { AppReview } from "../types/review.type";
  * product #1 in Castle Kitchen are different products. The grouping key
  * therefore has to include the application.
  */
-export function productReviewKey(appId: string, productId: number): string {
+export function productReviewKey(appId: string, productId: number | string): string {
   return `${appId}:${productId}`;
 }
 
@@ -34,7 +34,7 @@ export function groupReviewsByProduct(reviews: AppReview[]): ProductReview[] {
         productName: review.product?.name ?? `Product #${review.productId}`,
         productDescription: review.product?.description ?? "",
         productAppType: review.product?.appType ?? "",
-        imageUrl: review.product?.images?.[0]?.imageUrl ?? "",
+        imageUrl: review.product?.images?.[0]?.imageUrl ?? review.product?.imageUrl ?? "",
         reviewUser: review.user?.fullName ?? "Anonymous",
         averageRating: 0,
         totalReviews: 0,
