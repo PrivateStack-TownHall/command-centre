@@ -1,18 +1,17 @@
-import createApiClient from "@/lib/axios";
 import { unwrapList } from "@/lib/api-response";
+import { fetchUpstreamGet } from "@/lib/upstream-client";
 
 import type { PublicFeatureApplication } from "@/features/applications/utils/public-endpoints";
 
 import type { AppOrder, Order } from "../types/order.type";
 
-/** Public orders of one application, tagged with where they came from.
- *  Throws on failure so the query can retry a sleeping backend. */
+/** Public orders of one application, tagged with where they came from. */
 export async function fetchApplicationOrders(
   app: PublicFeatureApplication,
 ): Promise<AppOrder[]> {
-  const api = createApiClient(app.baseUrl);
-
-  const response = await api.get(app.endpoint as string);
+  const response = await fetchUpstreamGet(app.baseUrl, app.endpoint as string, {
+    appId: app.id,
+  });
 
   return unwrapList<Order>(response.data).map((order) => ({
     ...order,

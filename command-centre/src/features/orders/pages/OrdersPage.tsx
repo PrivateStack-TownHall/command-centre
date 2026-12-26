@@ -70,10 +70,6 @@ function OrdersPage() {
           setSort(value);
           setPage(1);
         }}
-        //   setPage(1);
-        // }}
-        //   setPage(1);
-        // }}
         view={view}
         onViewChange={setView}
       />
