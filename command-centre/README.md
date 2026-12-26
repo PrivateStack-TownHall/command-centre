@@ -12,14 +12,14 @@ single interface.
 
 Pages:
 
-| Page           | Reads from   | Shows                                                                          |
-| -------------- | ------------ | ------------------------------------------------------------------------------ |
-| Command Centre | BFF          | Ecosystem-wide totals, latest activity, per-application overview               |
-| Monitoring     | BFF          | Health, uptime and infrastructure status                                       |
-| Applications   | Each backend | Resources per application (products, posts, books, employees, warehouses, ...) |
-| Reviews        | Each backend | Reviews across every application that exposes them                             |
-| Orders         | Each backend | Public orders                                                                  |
-| Ecosystem Map  | —            | How the applications relate to each other                                      |
+| Page           | Reads from                      | Shows                                                                          |
+| -------------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| Command Centre | BFF                             | Ecosystem-wide totals, latest activity, domain-aware per-application overview  |
+| Monitoring     | BFF                             | Health, uptime and infrastructure status                                       |
+| Applications   | BFF SWR cache (fallback direct) | Resources per application (products, posts, books, employees, stocks, ...)     |
+| Reviews        | BFF SWR cache (fallback direct) | Reviews across commerce-core and Leather Shelf (`/public/reviews`)             |
+| Orders         | BFF SWR cache (fallback direct) | Public orders across all 5 commerce-core applications (`/public/orders`)       |
+| Ecosystem Map  | —                               | How the applications relate to each other                                      |
 
 ## Requirements
 
@@ -56,21 +56,23 @@ backend's Swagger. Adding an application is a config change, not a new page.
 - One request to the BFF per page instead of dozens to the backends
 - Snapshot age shown as "updated N minutes ago", with per-application errors
 - Applications still being refreshed are marked and polled until they answer
+- Domain-specific metrics per application in `Applications Overview` (Threads/Posts/Employees/Books/Warehouses for `operations-core`; Products/Categories/Images/Reviews/Orders for `commerce-core`)
 - Uptime percentage over the last 24 hours
 
-**Application resources**
+**Application resources & performance**
 
-- One data-driven page per application; tabs double as KPI cards
-- Search, category filter, sorting and pagination, only where the backend
-  supports them
-- Resources needing an admin token are shown locked instead of failing
-- Contextual detail panel for nested data, e.g. comments per post
+- One data-driven page per application; tabs double as KPI cards backed by `/stats` across all 10 deployed apps
+- All `operations-core` `/public/*` resources unlocked (M-ployee Employees & Dependents, WareTrack Stocks/Movements/Purchases/Transfers, Leather Shelf Reviews, Codigram & Pineapple Stack Notifications)
+- Routed through BFF SWR upstream cache (`GET /upstream/:appId/*`) via `src/lib/upstream-client.ts`, with automatic direct fallback when the BFF is offline
+- Hover/focus prefetching (`prefetch-application.ts`), idle prefetching of Orders/Reviews, `keepPreviousData` during pagination/filtering, and Vite vendor chunk splitting
+- Search, category filter, sorting and pagination, only where the backend supports them
+- Contextual detail panel for nested data, e.g. comments per post or reviews per book
 
 **Reviews and Orders**
 
-- Aggregated across every application that exposes a public endpoint
-- Each application is fetched separately, so a slow backend only delays itself
-- Applications without the endpoint are listed as "Coming soon"
+- Aggregated across all 5 `commerce-core` apps (`/public/orders`, `/reviews`) plus **Leather Shelf** book reviews (`/public/reviews` with UUID IDs)
+- Each application is fetched separately via BFF SWR cache, so a slow backend only delays itself
+- Template applications without a backend yet are listed as "Coming soon"
 
 ## Technology Stack
 
@@ -117,7 +119,7 @@ src/
 │   └── reviews/
 │
 ├── layouts/
-├── lib/                  # Axios, query client, retry policy, constants
+├── lib/                  # Axios, BFF upstream client, query client, retry policy, constants
 └── main.tsx
 ```
 
@@ -135,7 +137,7 @@ Start the BFF in a second terminal, otherwise the Command Centre and
 Monitoring pages show a connection error:
 
 ```bash
-cd ../command-centre_bff && npm run start:dev
+cd ../bff && npm run db:create && npm run db:migrate && npm run start:dev
 ```
 
 ### Scripts
