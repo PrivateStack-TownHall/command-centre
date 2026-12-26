@@ -20,11 +20,12 @@ const STATUS_STYLE: Record<string, string> = {
 function RecentOrders({ applications }: RecentOrdersProps) {
   const orders = applications
     .flatMap((app) =>
-      app.orders.map((order: any) => ({ ...order, application: app.name })),
+      app.orders.map((order) => ({ ...order, application: app.name })),
     )
     .sort(
       (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        new Date(b.createdAt ?? 0).getTime() -
+        new Date(a.createdAt ?? 0).getTime(),
     )
     .slice(0, 6);
 
@@ -65,7 +66,7 @@ function RecentOrders({ applications }: RecentOrdersProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {orders.map((order: any) => (
+              {orders.map((order) => (
                 <tr key={`${order.application}-${order.id}`}>
                   <td className="py-2.5 pr-2 font-medium">
                     #{order.orderNumber?.split("-").pop() ?? order.id}
@@ -74,12 +75,12 @@ function RecentOrders({ applications }: RecentOrdersProps) {
                     {order.user?.fullName ?? "-"}
                   </td>
                   <td className="py-2.5 pr-2 font-semibold">
-                    Rp {Number(order.totalAmount).toLocaleString("id-ID")}
+                    Rp {Number(order.totalAmount ?? 0).toLocaleString("id-ID")}
                   </td>
                   <td className="py-2.5 pr-2">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                        STATUS_STYLE[order.status] ??
+                        STATUS_STYLE[order.status ?? ""] ??
                         "bg-slate-100 text-slate-600"
                       }`}
                     >
@@ -87,7 +88,9 @@ function RecentOrders({ applications }: RecentOrdersProps) {
                     </span>
                   </td>
                   <td className="py-2.5 text-slate-400">
-                    {new Date(order.createdAt).toLocaleDateString("en-GB")}
+                    {order.createdAt
+                      ? new Date(order.createdAt).toLocaleDateString("en-GB")
+                      : "-"}
                   </td>
                 </tr>
               ))}

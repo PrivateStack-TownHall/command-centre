@@ -267,8 +267,10 @@ function ApplicationPageContent({ appId }: { appId: string | undefined }) {
 
   // Every hook must run before the early return below — React requires
   // the same hooks in the same order on every render.
-  const columns = useMemo<ColumnDef<any>[]>(() => {
-    if (activeResource?.columns) return activeResource.columns;
+  const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(() => {
+    if (activeResource?.columns) {
+      return activeResource.columns as ColumnDef<Record<string, unknown>>[];
+    }
     if (!firstRow) return [];
     return createAutoColumns(firstRow);
   }, [activeResource, firstRow]);
@@ -357,9 +359,9 @@ function ApplicationPageContent({ appId }: { appId: string | undefined }) {
               onOrderChange={handleOrderChange}
             />
 
-            <ResourceTab<any>
+            <ResourceTab<Record<string, unknown>>
               columns={columns}
-              data={paginatedData as any[]}
+              data={paginatedData as Record<string, unknown>[]}
               isLoading={resourceQuery.isLoading}
               isError={resourceQuery.isError}
               onRowClick={isRowClickable ? handleRowClick : undefined}
@@ -407,7 +409,7 @@ function ApplicationPageContent({ appId }: { appId: string | undefined }) {
                 >
                   {Object.keys(item)
                     .filter((key) => !HIDDEN_FIELDS.has(key))
-                    .filter((key) => !Array.isArray((item as any)[key]))
+                    .filter((key) => !Array.isArray((item as Record<string, unknown>)[key]))
                     .map((key) => (
                       <div
                         key={key}
@@ -417,7 +419,7 @@ function ApplicationPageContent({ appId }: { appId: string | undefined }) {
                           {humanize(key)}
                         </span>
                         <span className="text-right text-slate-700">
-                          {renderValue(key, (item as any)[key])}
+                          {renderValue(key, (item as Record<string, unknown>)[key])}
                         </span>
                       </div>
                     ))}

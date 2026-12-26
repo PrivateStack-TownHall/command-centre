@@ -1,8 +1,16 @@
 import { useMemo, useState } from "react";
 import { FileText } from "lucide-react";
 
+export interface AuditLogInput {
+  id?: string | number | null;
+  createdAt?: string | null;
+  title?: string | null;
+  description?: string | null;
+  application?: string | null;
+}
+
 interface Props {
-  logs: any[];
+  logs: AuditLogInput[];
   isLoading?: boolean;
 }
 
@@ -42,9 +50,9 @@ export default function AuditLogsCard({ logs, isLoading }: Props) {
 
   const rows = useMemo(() => {
     return logs
-      .map((log: any) => ({
-        id: log.id,
-        time: log.createdAt,
+      .map((log, index) => ({
+        id: log.id ?? `log-${index}`,
+        time: log.createdAt ?? "",
         level: inferLevel(`${log.title ?? ""} ${log.description ?? ""}`),
         service: log.application ?? "System",
         message: log.title ?? log.description ?? "-",

@@ -12,11 +12,12 @@ interface RecentReviewsProps {
 function RecentReviews({ applications }: RecentReviewsProps) {
   const reviews = applications
     .flatMap((app) =>
-      app.reviews.map((review: any) => ({ ...review, application: app.name })),
+      app.reviews.map((review) => ({ ...review, application: app.name })),
     )
     .sort(
       (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        new Date(b.createdAt ?? 0).getTime() -
+        new Date(a.createdAt ?? 0).getTime(),
     )
     .slice(0, 6);
 
@@ -57,7 +58,7 @@ function RecentReviews({ applications }: RecentReviewsProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {reviews.map((review: any) => (
+              {reviews.map((review) => (
                 <tr key={`${review.application}-${review.id}`}>
                   <td className="py-2.5 pr-2 font-medium">#{review.id}</td>
                   <td className="py-2.5 pr-2 text-slate-600">
@@ -65,7 +66,7 @@ function RecentReviews({ applications }: RecentReviewsProps) {
                   </td>
                   <td className="py-2.5 pr-2">
                     <div className="flex">
-                      {Array.from({ length: review.rating }).map((_, i) => (
+                      {Array.from({ length: review.rating ?? 0 }).map((_, i) => (
                         <Star
                           key={i}
                           className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
@@ -77,7 +78,9 @@ function RecentReviews({ applications }: RecentReviewsProps) {
                     {review.comment}
                   </td>
                   <td className="py-2.5 text-slate-400">
-                    {new Date(review.createdAt).toLocaleDateString("en-GB")}
+                    {review.createdAt
+                      ? new Date(review.createdAt).toLocaleDateString("en-GB")
+                      : "-"}
                   </td>
                 </tr>
               ))}
