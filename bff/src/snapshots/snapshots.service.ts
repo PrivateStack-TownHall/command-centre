@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
 import type { ResolvedApplication } from "../config/applications.config";
@@ -29,6 +29,20 @@ export interface AppSnapshotView extends AppSnapshotData {
   errors: SectionErrors;
 }
 
+export interface SnapshotsOverview {
+  generatedAt: string;
+  summary: {
+    total: number;
+    deployed: number;
+    fresh: number;
+    stale: number;
+    missing: number;
+    notDeployed: number;
+    refreshing: number;
+  };
+  applications: AppSnapshotView[];
+}
+
 export interface ManualRefreshResult {
   appId: string;
   accepted: boolean;
@@ -41,6 +55,7 @@ const PRUNE_EVERY_MS = 60 * 60 * 1000;
 /**
  * Stale-while-revalidate over stored snapshots:
  *  - reads always answer immediately from the database;
+ *  - concurrent reads coalesce onto one DB query;
  *  - apps whose snapshot is older than the TTL (or missing) are refreshed in
  *    the background, one refresh per app at a time;
  *  - nothing refreshes while nobody is looking, so sleeping backends are only
@@ -52,6 +67,10 @@ export class SnapshotsService {
 
   /** Refreshes running in this instance, so one page load starts one each. */
   readonly inFlight = new Map<string, Promise<void>>();
+  readonly appsById: Map<string, ResolvedApplication>;
+
+  /** Coalesces concurrent full-table reads (e.g. /dashboard + /monitoring). */
+  private pendingFindAll: Promise<Map<string, SnapshotRecord>> | null = null;
 
   readonly ttlSeconds: number;
   readonly lockSeconds: number;
@@ -68,11 +87,17 @@ export class SnapshotsService {
     @Inject(APPLICATIONS_TOKEN) readonly applications: ResolvedApplication[],
     @Inject(CLOCK_TOKEN) readonly clock: Clock,
   ) {
+    this.appsById = new Map(applications.map((app) => [app.id, app]));
     this.ttlSeconds = config.get("SNAPSHOT_TTL_SECONDS", { infer: true });
     this.lockSeconds = config.get("REFRESH_LOCK_SECONDS", { infer: true });
     this.manualRefreshMinSeconds = config.get("MANUAL_REFRESH_MIN_SECONDS", { infer: true });
     this.latestItemsLimit = config.get("LATEST_ITEMS_LIMIT", { infer: true });
     this.historyRetentionDays = config.get("HEALTH_HISTORY_RETENTION_DAYS", { infer: true });
+  }
+
+  /** O(1) lookup for a configured application by id. */
+  findApplication(appId: string): ResolvedApplication | undefined {
+    return this.appsById.get(appId);
   }
 
   /** Every application's snapshot, refreshing the stale ones in the background. */
@@ -92,29 +117,104 @@ export class SnapshotsService {
     });
   }
 
-  /** Refresh on request (e.g. a "Refresh now" button), rate-limited per app. */
-  async requestRefresh(appId?: string): Promise<ManualRefreshResult[]> {
-    const targets = appId
-      ? this.applications.filter((app) => app.id === appId)
-      : this.applications;
+  /** Overview payload for GET /snapshots with freshness breakdown. */
+  async getSnapshotsOverview(): Promise<SnapshotsOverview> {
+    const applications = await this.getSnapshots();
 
-    if (appId && targets.length === 0) {
-      return [{ appId, accepted: false, reason: "unknown-application" }];
+    let deployed = 0;
+    let fresh = 0;
+    let stale = 0;
+    let missing = 0;
+    let notDeployed = 0;
+    let refreshing = 0;
+
+    for (const app of applications) {
+      if (app.deployed) deployed += 1;
+      if (app.refreshing) refreshing += 1;
+
+      switch (app.freshness) {
+        case "fresh":
+          fresh += 1;
+          break;
+        case "stale":
+          stale += 1;
+          break;
+        case "missing":
+          missing += 1;
+          break;
+        case "not-deployed":
+          notDeployed += 1;
+          break;
+      }
     }
 
-    const records = await this.findRecords();
+    return {
+      generatedAt: this.clock().toISOString(),
+      summary: {
+        total: applications.length,
+        deployed,
+        fresh,
+        stale,
+        missing,
+        notDeployed,
+        refreshing,
+      },
+      applications,
+    };
+  }
+
+  /** Single application snapshot via PK lookup; triggers refresh if stale/missing. */
+  async getSnapshot(appId: string): Promise<AppSnapshotView> {
+    const app = this.appsById.get(appId);
+
+    if (!app) {
+      const known = this.applications.map((item) => item.id).join(", ");
+      throw new NotFoundException(`Unknown application "${appId}". Known: ${known}`);
+    }
+
+    const record = app.deployed ? (await this.repository.findByAppId(app.id)) ?? undefined : undefined;
+    const now = this.clock();
+    const freshness = this.freshnessOf(app, record, now);
+
+    if (freshness === "stale" || freshness === "missing") {
+      this.refreshInBackground(app);
+    }
+
+    return this.toView(app, record, freshness, now);
+  }
+
+  /** Refresh on request (e.g. a "Refresh now" button), rate-limited per app unless `force` is true. */
+  async requestRefresh(appId?: string, force = false): Promise<ManualRefreshResult[]> {
+    if (appId) {
+      const app = this.appsById.get(appId);
+      if (!app) {
+        return [{ appId, accepted: false, reason: "unknown-application" }];
+      }
+      if (!app.deployed) {
+        return [{ appId: app.id, accepted: false, reason: "not-deployed" }];
+      }
+
+      if (!force) {
+        const record = await this.repository.findByAppId(app.id);
+        const now = this.clock().getTime();
+        if (this.isTooRecent(record?.fetchedAt, now)) {
+          return [{ appId: app.id, accepted: false, reason: "too-recent" }];
+        }
+      }
+
+      this.refreshInBackground(app);
+      return [{ appId: app.id, accepted: true }];
+    }
+
+    const records = force ? null : await this.findRecords();
     const now = this.clock().getTime();
 
-    return targets.map((app) => {
+    return this.applications.map((app) => {
       if (!app.deployed) {
         return { appId: app.id, accepted: false, reason: "not-deployed" };
       }
 
-      const fetchedAt = records.get(app.id)?.fetchedAt;
-      const tooRecent =
-        fetchedAt && now - fetchedAt.getTime() < this.manualRefreshMinSeconds * 1000;
-
-      if (tooRecent) {
+      if (!force && this.isTooRecent(records?.get(app.id)?.fetchedAt, now)) {
         return { appId: app.id, accepted: false, reason: "too-recent" };
       }
 
@@ -131,10 +231,21 @@ export class SnapshotsService {
     }
   }
 
+  /** Coalesces concurrent full reads onto a single repository call. */
   async findRecords(): Promise<Map<string, SnapshotRecord>> {
-    const records = await this.repository.findAll();
+    if (this.pendingFindAll) return this.pendingFindAll;
 
-    return new Map(records.map((record) => [record.appId, record]));
+    const query = this.repository
+      .findAll()
+      .then((records) => new Map(records.map((record) => [record.appId, record])))
+      .finally(() => {
+        if (this.pendingFindAll === query) {
+          this.pendingFindAll = null;
+        }
+      });
+
+    this.pendingFindAll = query;
+    return query;
   }
 
   freshnessOf(
@@ -168,20 +279,30 @@ export class SnapshotsService {
     if (!acquired) return;
 
     try {
-      const records = await this.findRecords();
-      const previous = records.get(app.id)?.data ?? emptySnapshotData();
+      // Single-row lookup instead of scanning all 12 snapshots.
+      const existing = await this.repository.findByAppId(app.id);
+      const previous = existing?.data ?? emptySnapshotData();
 
       const { data, errors } = await this.source.collect(app, previous, this.latestItemsLimit);
+      const fetchedAt = this.clock();
 
-      await this.repository.saveRefreshResult(app.id, data, errors, this.clock());
+      // The app_snapshots row already exists (created/updated by tryAcquireRefreshLock),
+      // so saving the snapshot and appending the health check can run concurrently.
+      const writes: Array<Promise<void>> = [
+        this.repository.saveRefreshResult(app.id, data, errors, fetchedAt),
+      ];
 
       if (data.health) {
-        await this.repository.recordHealthCheck(app.id, {
-          status: data.health.status,
-          reachable: data.health.reachable,
-          latencyMs: data.health.latencyMs,
-        });
+        writes.push(
+          this.repository.recordHealthCheck(app.id, {
+            status: data.health.status,
+            reachable: data.health.reachable,
+            latencyMs: data.health.latencyMs,
+          }),
+        );
       }
+
+      await Promise.all(writes);
 
       const failed = Object.keys(errors);
 
@@ -245,5 +366,11 @@ export class SnapshotsService {
       reviews: data.reviews,
       orders: data.orders,
     };
+  }
+
+  private isTooRecent(fetchedAt: Date | null | undefined, nowMs: number): boolean {
+    return Boolean(
+      fetchedAt && nowMs - fetchedAt.getTime() < this.manualRefreshMinSeconds * 1000,
+    );
   }
 }

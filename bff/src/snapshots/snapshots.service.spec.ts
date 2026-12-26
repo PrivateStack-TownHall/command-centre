@@ -1,3 +1,4 @@
+import { NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
 import { resolveApplications } from "../config/applications.config";
@@ -145,6 +146,96 @@ describe("SnapshotsService", () => {
     expect(await service.requestRefresh("nope")).toEqual([
       { appId: "nope", accepted: false, reason: "unknown-application" },
     ]);
+  });
+
+  it("supports force refresh to bypass the manual cooldown while respecting deployment status", async () => {
+    const { service, calls } = setup(async () => upData());
+
+    await service.getSnapshots();
+    await service.waitForRefreshes();
+    expect(calls).toHaveLength(1);
+
+    // Without force, immediate retry is rejected as too-recent.
+    expect(await service.requestRefresh("kings-brew", false)).toEqual([
+      { appId: "kings-brew", accepted: false, reason: "too-recent" },
+    ]);
+
+    // With force=true, cooldown is bypassed and refresh executes.
+    expect(await service.requestRefresh("kings-brew", true)).toEqual([
+      { appId: "kings-brew", accepted: true },
+    ]);
+    await service.waitForRefreshes();
+    expect(calls).toHaveLength(2);
+
+    // Undeployed apps remain rejected even with force=true.
+    expect(await service.requestRefresh("nomad", true)).toEqual([
+      { appId: "nomad", accepted: false, reason: "not-deployed" },
+    ]);
+  });
+
+  it("coalesces concurrent findRecords calls onto a single repository findAll query", async () => {
+    const { service, repository } = setup(async () => upData());
+    let releaseFindAll!: () => void;
+    const findAllSpy = jest.spyOn(repository, "findAll").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          releaseFindAll = () => resolve([]);
+        }),
+    );
+
+    const p1 = service.findRecords();
+    const p2 = service.findRecords();
+    const p3 = service.findRecords();
+
+    releaseFindAll();
+    await Promise.all([p1, p2, p3]);
+
+    expect(findAllSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses single-row findByAppId during refresh and getSnapshot instead of scanning all records", async () => {
+    const { service, repository } = setup(async () => upData());
+    const findAllSpy = jest.spyOn(repository, "findAll");
+    const findByAppIdSpy = jest.spyOn(repository, "findByAppId");
+
+    const missingView = await service.getSnapshot("kings-brew");
+    expect(missingView).toMatchObject({ id: "kings-brew", freshness: "missing", refreshing: true });
+    await service.waitForRefreshes();
+
+    const freshView = await service.getSnapshot("kings-brew");
+    expect(freshView).toMatchObject({ id: "kings-brew", freshness: "fresh", refreshing: false });
+    expect(findAllSpy).not.toHaveBeenCalled();
+    expect(findByAppIdSpy).toHaveBeenCalledWith("kings-brew");
+
+    await expect(service.getSnapshot("unknown-app")).rejects.toThrow(NotFoundException);
+  });
+
+  it("returns freshness summary counts from getSnapshotsOverview", async () => {
+    const { service } = setup(async () => upData());
+
+    const initial = await service.getSnapshotsOverview();
+    expect(initial.summary).toEqual({
+      total: 2,
+      deployed: 1,
+      fresh: 0,
+      stale: 0,
+      missing: 1,
+      notDeployed: 1,
+      refreshing: 1,
+    });
+
+    await service.waitForRefreshes();
+
+    const refreshed = await service.getSnapshotsOverview();
+    expect(refreshed.summary).toEqual({
+      total: 2,
+      deployed: 1,
+      fresh: 1,
+      stale: 0,
+      missing: 0,
+      notDeployed: 1,
+      refreshing: 0,
+    });
   });
 });
 
