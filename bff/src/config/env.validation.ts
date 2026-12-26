@@ -6,6 +6,7 @@
 export interface AppEnv {
   PORT: number;
   DATABASE_URL: string;
+  LOCAL_DATABASE_URL?: string;
   DATABASE_SSL: boolean;
   /** Comma-separated list of origins allowed by CORS. */
   FRONTEND_ORIGIN: string[];
@@ -44,10 +45,13 @@ export function validateEnv(
     throw new Error("DATABASE_URL is required (PostgreSQL connection string)");
   }
 
+  const localDatabaseUrl = String(raw.LOCAL_DATABASE_URL ?? "").trim() || undefined;
+
   return {
     ...raw,
     PORT: toInt(raw.PORT, 3000, "PORT"),
     DATABASE_URL: databaseUrl,
+    LOCAL_DATABASE_URL: localDatabaseUrl,
     DATABASE_SSL: String(raw.DATABASE_SSL ?? "false").toLowerCase() === "true",
     FRONTEND_ORIGIN: String(raw.FRONTEND_ORIGIN ?? "http://localhost:5000")
       .split(",")
