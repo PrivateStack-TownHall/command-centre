@@ -29,11 +29,13 @@ errors `{ success: false, statusCode, message }`. Interactive docs at **`/docs`*
 
 | Method | Path | Description |
 | ------ | ---- | ----------- |
-| GET | `/dashboard` | Every application's snapshot, a summary, and the latest reviews/orders across apps |
+| GET | `/dashboard?limit=` | Every application's snapshot, a summary, and the latest N reviews/orders/activities across apps |
 | GET | `/monitoring` | Health of every application: `online`, `offline`, `unknown`, `not-deployed`, plus uptime |
 | GET | `/monitoring/history?appId=&hours=` | Stored health checks of one application, for an uptime or latency chart |
-| GET | `/upstream/:appId/*` | Read-only SWR cached proxy to any configured upstream `GET` endpoint (fresh 5m, stale 24h, auto-seeded from snapshot refreshes) |
-| POST | `/snapshots/refresh?appId=` | Start a refresh now (all apps, or one). Rate-limited per app |
+| GET | `/snapshots` | Stored snapshot state and freshness breakdown (`fresh`, `stale`, `missing`, `not-deployed`, `refreshing`) |
+| GET | `/snapshots/:appId` | Single application's stored snapshot via PK lookup (triggers background refresh if stale/missing) |
+| POST | `/snapshots/refresh?appId=&force=` | Start a refresh now (all apps, or one). Rate-limited per app unless `force=true` |
+| GET | `/upstream/:appId/*` | Read-only SWR cached proxy to any configured upstream `GET` endpoint (fresh 5m, stale 24h, LRU eviction, auto-seeded from snapshot refreshes) |
 | GET | `/health` | The service's own status and database connection |
 
 Each application in `/dashboard` and `/monitoring` carries:
@@ -155,34 +157,35 @@ src/
 │
 ├── config/
 │   ├── applications.config.ts  # the 12 applications and their endpoints
+│   ├── core.module.ts          # global singleton providers (HTTP pool, apps, clock)
 │   ├── env.validation.ts       # fails fast on bad configuration
 │   └── tokens.ts
 │
 ├── common/
 │   ├── database/               # Neon → localhost:1000 automatic fallback resolver
-│   ├── http/                   # upstream client: 60s timeout + retry with backoff
+│   ├── http/                   # keep-alive pooled upstream client: 60s timeout + retry backoff
 │   ├── interceptors/           # { success: true, data } + raw upstream passthrough
 │   └── filters/                # { success: false, statusCode, message }
 │
 ├── prisma/
-│   ├── prisma.module.ts        # Prisma client, connected on start-up
+│   ├── prisma.module.ts        # Prisma client, connected on start-up & closed on shutdown
 │   └── prisma.service.ts
 │
 ├── upstream-cache/
-│   ├── upstream-cache.service.ts    # in-memory SWR cache (fresh 5m, stale 24h)
+│   ├── upstream-cache.service.ts    # in-memory LRU SWR cache (fresh 5m, stale 24h)
 │   ├── upstream-cache.controller.ts # GET /upstream/:appId/*
 │   └── upstream-cache.module.ts
 │
 ├── sources/
-│   ├── application-source.service.ts  # fetches one app's sections in parallel + seeds cache
+│   ├── application-source.service.ts  # health-first wake/short-circuit + parallel sections + cache seed
 │   └── normalizers/                   # raw responses → small uniform summaries
 │
 ├── snapshots/
-│   ├── snapshots.service.ts           # stale-while-revalidate, one refresh per app
+│   ├── snapshots.service.ts           # stale-while-revalidate, read coalescing, PK lookup, concurrent writes
 │   ├── snapshots.repository.ts        # storage contract
-│   ├── prisma-snapshots.repository.ts # PostgreSQL, atomic refresh lock
+│   ├── prisma-snapshots.repository.ts # PostgreSQL, atomic refresh lock, single-row findByAppId
 │   ├── in-memory-snapshots.repository.ts # for tests
-│   └── snapshots.controller.ts        # POST /snapshots/refresh
+│   └── snapshots.controller.ts        # GET /snapshots, GET /snapshots/:appId, POST /snapshots/refresh
 │
 ├── dashboard/                  # GET /dashboard
 ├── monitoring/                 # GET /monitoring and /monitoring/history
