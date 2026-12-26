@@ -11,4 +11,26 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("framer-motion")) return "motion-vendor";
+          if (id.includes("@tanstack/")) return "query-table-vendor";
+          if (id.includes("radix-ui") || id.includes("lucide-react")) {
+            return "ui-vendor";
+          }
+          if (
+            id.includes("react-dom") ||
+            id.includes("react-router") ||
+            /node_modules[\\/]react[\\/]/.test(id)
+          ) {
+            return "react-vendor";
+          }
+        },
+      },
+    },
+  },
 });
