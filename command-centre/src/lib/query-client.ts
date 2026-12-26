@@ -11,6 +11,7 @@ export const queryClient = new QueryClient({
       retryDelay: retryDelayMs,
       refetchOnWindowFocus: false,
       staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 30,
     },
   },
 });
