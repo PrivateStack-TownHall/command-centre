@@ -1,6 +1,7 @@
 import { Injectable, Optional } from "@nestjs/common";
 
 import type { ResolvedApplication } from "../config/applications.config";
+import { isRetryableError } from "../common/http/retry";
 import {
   describeUpstreamError,
   UpstreamHttpClient,
@@ -36,9 +37,10 @@ export class ApplicationSourceService {
   ) {}
 
   /**
-   * Sections are fetched in parallel and independently. A section that fails
-   * keeps its previous value, so one broken endpoint never wipes good data.
-   * Sections an app has no endpoint for stay null.
+   * Probes `/health` first when configured so a sleeping Render instance is
+   * woken once before the remaining sections run in parallel, and a completely
+   * unreachable/5xx backend short-circuits instead of burning 20+ redundant
+   * retry attempts. A failing section always keeps its previous value.
    */
   async collect(
     app: ResolvedApplication,
@@ -48,8 +50,9 @@ export class ApplicationSourceService {
     const data: AppSnapshotData = { ...previous };
     const errors: SectionErrors = {};
 
-    const tasks: Array<[SnapshotSection, string | undefined, (body: unknown, latencyMs: number) => void]> = [
-      ["health", app.healthEndpoint, (body, latencyMs) => (data.health = normalizeHealth(body, latencyMs))],
+    const secondaryTasks: Array<
+      [Exclude<SnapshotSection, "health">, string | undefined, (body: unknown) => void]
+    > = [
       ["stats", app.statsEndpoint, (body) => (data.stats = normalizeStats(body))],
       ["monitoring", app.monitoringEndpoint, (body) => (data.monitoring = normalizeMonitoring(body))],
       ["activities", app.activitiesEndpoint, (body) => (data.activities = summarizeActivities(body, latestLimit))],
@@ -57,8 +60,37 @@ export class ApplicationSourceService {
       ["orders", app.ordersEndpoint, (body) => (data.orders = summarizeOrders(body, latestLimit))],
     ];
 
+    if (!app.healthEndpoint) {
+      data.health = null;
+    } else {
+      try {
+        const healthResponse = await this.http.get(app.baseUrl, app.healthEndpoint);
+        this.upstreamCache?.seed(app.id, app.healthEndpoint, healthResponse.body);
+        data.health = normalizeHealth(healthResponse.body, healthResponse.latencyMs);
+      } catch (error) {
+        const healthError = describeUpstreamError(error);
+        errors.health = healthError;
+        // An unreachable backend is a fact worth showing, not stale data.
+        data.health = unreachableHealth();
+
+        // When the host itself is unreachable or returning 5xx/429/408, skip
+        // firing 5 more retry storms against the same dead server.
+        if (isRetryableError(error)) {
+          for (const [section, endpoint] of secondaryTasks) {
+            if (!endpoint) {
+              data[section] = null;
+            } else {
+              errors[section] = healthError;
+            }
+          }
+
+          return { data, errors };
+        }
+      }
+    }
+
     await Promise.all(
-      tasks.map(async ([section, endpoint, apply]) => {
+      secondaryTasks.map(async ([section, endpoint, apply]) => {
         if (!endpoint) {
           data[section] = null;
           return;
@@ -67,12 +99,9 @@ export class ApplicationSourceService {
         try {
           const response = await this.http.get(app.baseUrl, endpoint);
           this.upstreamCache?.seed(app.id, endpoint, response.body);
-          apply(response.body, response.latencyMs);
+          apply(response.body);
         } catch (error) {
           errors[section] = describeUpstreamError(error);
-
-          // An unreachable backend is a fact worth showing, not stale data.
-          if (section === "health") data.health = unreachableHealth();
         }
       }),
     );
