@@ -32,6 +32,7 @@ errors `{ success: false, statusCode, message }`. Interactive docs at **`/docs`*
 | GET | `/dashboard` | Every application's snapshot, a summary, and the latest reviews/orders across apps |
 | GET | `/monitoring` | Health of every application: `online`, `offline`, `unknown`, `not-deployed`, plus uptime |
 | GET | `/monitoring/history?appId=&hours=` | Stored health checks of one application, for an uptime or latency chart |
+| GET | `/upstream/:appId/*` | Read-only SWR cached proxy to any configured upstream `GET` endpoint (fresh 5m, stale 24h, auto-seeded from snapshot refreshes) |
 | POST | `/snapshots/refresh?appId=` | Start a refresh now (all apps, or one). Rate-limited per app |
 | GET | `/health` | The service's own status and database connection |
 
@@ -56,12 +57,18 @@ Two tables, defined in `prisma/schema.prisma`:
 `app_snapshots.data` keeps summaries only, never whole tables:
 
 - `health` — UP/DOWN, reachable, latency, database, version, uptime
-- `stats` — the app's `/stats` counts (apps that have it)
-- `reviews` — total, average rating over every review, latest N
-- `orders` — total, count per status, total amount, latest N
+- `stats` — the app's `/stats` counts (all 10 deployed apps across `commerce-core` & `operations-core`)
+- `monitoring` — Node runtime, memory, and database latency
+- `activities` — recent events per application
+- `reviews` — total, average rating over every review, latest N (supports both `product` reviews from `commerce-core` and `book` reviews from `leather-shelf` via `/public/reviews`)
+- `orders` — total, count per status, total amount, latest N (via `/public/orders`)
 
 Which endpoints each application exposes is declared in
 `src/config/applications.config.ts` (confirmed against each backend's Swagger).
+
+### Automatic Database Fallback (Neon → `localhost:1000`)
+
+At startup (`src/common/database/resolve-database-url.ts`) and across all DB CLI scripts (`scripts/create-database.mjs`, `scripts/with-db-fallback.mjs`), the BFF checks `DATABASE_URL` (Neon primary) with a 3-second connection probe. If `DATABASE_URL` is missing, a placeholder, or unreachable, it automatically falls back to `LOCAL_DATABASE_URL` (default: `postgresql://postgres:admin@localhost:1000/command_centre_bff`).
 
 ## Getting started
 
@@ -69,9 +76,9 @@ Requirements: Node.js 20+, PostgreSQL 13+.
 
 ```bash
 npm install                # also runs `prisma generate`
-cp .env.example .env       # set DATABASE_URL and the backend URLs
-npm run db:create          # creates the database named in DATABASE_URL
-npm run migrate:dev        # creates the tables
+cp .env.example .env       # set DATABASE_URL (Neon), LOCAL_DATABASE_URL, and backend URLs
+npm run db:create          # creates the database (Neon or localhost:1000 fallback)
+npm run db:migrate         # creates the tables
 npm run start:dev          # http://localhost:3000, docs at /docs
 ```
 
@@ -81,19 +88,22 @@ Then, in a second terminal, call every endpoint and print a summary:
 npm run check
 ```
 
-In production the migrations are applied with `npm run migrate:deploy`.
+In production the migrations are applied with `npm run db:migrate:deploy` (or `npm run migrate:deploy`).
 
 ### Scripts
 
 | Script | Description |
 | ------ | ----------- |
 | `npm run start:dev` | Development with watch mode |
-| `npm run db:create` | Create the database named in `DATABASE_URL` if it doesn't exist |
-| `npm run check` | Call every endpoint of a running server and print a summary |
+| `npm run db:create` | Create the database if it doesn't exist (Neon with automatic `localhost:1000` fallback) |
+| `npm run db:generate` | Regenerate the Prisma client after editing the schema |
+| `npm run db:migrate` | Apply migrations locally with DB fallback and regenerate the Prisma client |
+| `npm run db:migrate:deploy` | Apply pending migrations with DB fallback (production) |
+| `npm run db:reset` | Reset database and re-apply all migrations with DB fallback |
 | `npm run db:studio` | Browse the tables in Prisma Studio |
-| `npm run migrate:dev` | Apply migrations locally and regenerate the Prisma client |
-| `npm run migrate:deploy` | Apply pending migrations (production) |
-| `npm run prisma:generate` | Regenerate the Prisma client after editing the schema |
+| `npm run check` | Call every endpoint of a running server and print a summary |
+| `npm run migrate:dev` / `migrate:deploy` | Aliases for `db:migrate` and `db:migrate:deploy` |
+| `npm run prisma:generate` | Alias for `db:generate` |
 | `npm run build` / `npm start` | Production build and run |
 | `npm run typecheck` | TypeScript check, including tests |
 | `npm test` | Unit tests |
@@ -115,7 +125,8 @@ See `.env.example`.
 
 | Variable | Default | Description |
 | -------- | ------- | ----------- |
-| `DATABASE_URL` | — (required) | PostgreSQL connection string |
+| `DATABASE_URL` | — (or fallback) | Primary PostgreSQL connection string (Neon) |
+| `LOCAL_DATABASE_URL` | `postgresql://postgres:admin@localhost:1000/command_centre_bff` | Fallback local PostgreSQL when Neon is unavailable |
 | `DATABASE_SSL` | `false` | Enable TLS for managed databases |
 | `PORT` | `3000` | HTTP port |
 | `FRONTEND_ORIGIN` | `http://localhost:5000` | Comma-separated origins allowed by CORS |
@@ -134,10 +145,11 @@ prisma/
 ├── schema.prisma               # the two tables
 └── migrations/                 # SQL applied by prisma migrate
 scripts/
-├── create-database.mjs         # npm run db:create
+├── create-database.mjs         # npm run db:create (with Neon → localhost:1000 fallback)
+├── with-db-fallback.mjs        # wrapper for db:migrate / db:studio / db:reset fallback
 └── check-api.mjs               # npm run check
 src/
-├── main.ts                     # bootstrap
+├── main.ts                     # bootstrap (runs resolveDatabaseUrl before NestFactory)
 ├── setup-app.ts                # CORS, envelope, error filter, Swagger (shared with e2e)
 ├── app.module.ts
 │
@@ -147,16 +159,22 @@ src/
 │   └── tokens.ts
 │
 ├── common/
+│   ├── database/               # Neon → localhost:1000 automatic fallback resolver
 │   ├── http/                   # upstream client: 60s timeout + retry with backoff
-│   ├── interceptors/           # { success: true, data }
+│   ├── interceptors/           # { success: true, data } + raw upstream passthrough
 │   └── filters/                # { success: false, statusCode, message }
 │
 ├── prisma/
 │   ├── prisma.module.ts        # Prisma client, connected on start-up
 │   └── prisma.service.ts
 │
+├── upstream-cache/
+│   ├── upstream-cache.service.ts    # in-memory SWR cache (fresh 5m, stale 24h)
+│   ├── upstream-cache.controller.ts # GET /upstream/:appId/*
+│   └── upstream-cache.module.ts
+│
 ├── sources/
-│   ├── application-source.service.ts  # fetches one app's sections in parallel
+│   ├── application-source.service.ts  # fetches one app's sections in parallel + seeds cache
 │   └── normalizers/                   # raw responses → small uniform summaries
 │
 ├── snapshots/
