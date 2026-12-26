@@ -2,17 +2,20 @@ import { ChevronDown } from "lucide-react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { NavLink } from "react-router-dom";
 
 import sidebarLogo from "@/assets/images/sidebar-logo.webp";
 import hqStudioBuilding from "@/assets/images/hq-studio-building.webp";
+import { prefetchApplication } from "@/features/applications/utils/prefetch-application";
 
 import { APPLICATIONS, SIDEBAR_MENU } from "@/lib/constants";
 
 function AppSidebar() {
   const [openApplications, setOpenApplications] = useState(true);
+  const queryClient = useQueryClient();
 
   return (
     <motion.aside
@@ -140,7 +143,12 @@ function AppSidebar() {
                         >
                           <div className="mt-3 space-y-2 pl-4">
                             {APPLICATIONS.map((app) => (
-                              <NavLink key={app.id} to={app.path}>
+                              <NavLink
+                                key={app.id}
+                                to={app.path}
+                                onMouseEnter={() => prefetchApplication(queryClient, app.id)}
+                                onFocus={() => prefetchApplication(queryClient, app.id)}
+                              >
                                 {({ isActive }) => (
                                   <motion.div
                                     whileHover={{

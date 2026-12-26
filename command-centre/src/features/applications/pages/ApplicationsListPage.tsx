@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 
@@ -8,10 +9,12 @@ import { badgeVariants } from "@/lib/badge-variants";
 import { APPLICATIONS } from "@/lib/constants";
 
 import { APPLICATION_CONFIG, type ApplicationId } from "../config/application.config";
+import { prefetchApplication } from "../utils/prefetch-application";
 
 /** Overview of every application in the ecosystem — fixes the old bug
  *  where "/applications" accidentally rendered the Kings Brew page. */
 function ApplicationsListPage() {
+  const queryClient = useQueryClient();
   return (
     <PageContainer>
       <div className="space-y-6">
@@ -33,6 +36,8 @@ function ApplicationsListPage() {
               >
                 <Link
                   to={app.path}
+                  onMouseEnter={() => prefetchApplication(queryClient, app.id)}
+                  onFocus={() => prefetchApplication(queryClient, app.id)}
                   className="
                     group
                     flex

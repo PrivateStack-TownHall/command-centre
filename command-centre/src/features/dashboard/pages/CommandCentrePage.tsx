@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import PageHeader from "@/components/shared/page/PageHeader";
 import Loading from "@/components/shared/Loading";
@@ -6,6 +7,7 @@ import EmptyState from "@/components/shared/state/EmptyState";
 import ErrorState from "@/components/shared/state/ErrorState";
 import SnapshotStatus from "@/components/shared/state/SnapshotStatus";
 
+import { prefetchCrossAppFeeds } from "@/features/applications/utils/prefetch-application";
 import { useBffDashboard } from "@/features/bff/hooks/useBffDashboard";
 import { toCommandCentreApplications } from "@/features/bff/utils/to-command-centre";
 
@@ -20,6 +22,15 @@ function CommandCentrePage() {
   // One request to the BFF replaces ~10 calls per application: it answers
   // from stored snapshots and refreshes stale ones in the background.
   const { data, isLoading, isError } = useBffDashboard();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!data) return;
+    const timer = window.setTimeout(() => {
+      prefetchCrossAppFeeds(queryClient);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [data, queryClient]);
 
   const applications = useMemo(
     () => (data ? toCommandCentreApplications(data) : []),
