@@ -1,5 +1,5 @@
-import createApiClient from "@/lib/axios";
 import { unwrapItem, unwrapList, unwrapMeta } from "@/lib/api-response";
+import { fetchUpstreamGet } from "@/lib/upstream-client";
 
 export interface ResourceParams {
   search?: string;
@@ -15,18 +15,16 @@ export interface ResourceParams {
  * Generic REST resource client. Every tab of every application (Products,
  * Categories, Posts, Comments, Departments, Warehouses, ...) is fetched
  * through this one implementation instead of a dedicated *.api.ts file
- * per resource — the only inputs that differ are the base URL and the
- * endpoint path, both of which come from application.config.ts.
+ * per resource — routed via BFF SWR cache when available.
  */
 export const resourceApi = {
   async getAll<T = unknown>(
     baseUrl: string,
     endpoint: string,
     params?: ResourceParams,
+    appId?: string,
   ) {
-    const api = createApiClient(baseUrl);
-
-    const response = await api.get(endpoint, { params });
+    const response = await fetchUpstreamGet(baseUrl, endpoint, { appId, params });
 
     return {
       data: unwrapList<T>(response.data),
@@ -38,10 +36,9 @@ export const resourceApi = {
     baseUrl: string,
     endpoint: string,
     id: number | string,
+    appId?: string,
   ) {
-    const api = createApiClient(baseUrl);
-
-    const response = await api.get(`${endpoint}/${id}`);
+    const response = await fetchUpstreamGet(baseUrl, `${endpoint}/${id}`, { appId });
 
     return unwrapItem<T>(response.data);
   },

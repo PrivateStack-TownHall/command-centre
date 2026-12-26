@@ -15,7 +15,7 @@ export function useApplicationStats(
 ) {
   return useQuery({
     queryKey: ["stats", appId, endpoint],
-    queryFn: () => statsApi.get(baseUrl, endpoint as string),
+    queryFn: () => statsApi.get(baseUrl, endpoint as string, appId),
     enabled: enabled && !!baseUrl && !!endpoint,
     staleTime: 1000 * 60 * 5,
   });

@@ -1,4 +1,4 @@
-import createApiClient from "@/lib/axios";
+import { fetchUpstreamGet } from "@/lib/upstream-client";
 
 export type StatsResponse = Record<string, unknown>;
 
@@ -13,10 +13,8 @@ export const statsApi = {
    * @param endpoint The app's stats path from `statsEndpoint` in
    *   application.config.ts (usually "/stats").
    */
-  async get(baseUrl: string, endpoint: string): Promise<StatsResponse> {
-    const api = createApiClient(baseUrl);
-
-    const response = await api.get(endpoint);
+  async get(baseUrl: string, endpoint: string, appId?: string): Promise<StatsResponse> {
+    const response = await fetchUpstreamGet(baseUrl, endpoint, { appId });
 
     const body: unknown = response.data;
 
