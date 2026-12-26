@@ -1,4 +1,7 @@
-import { Injectable } from "@nestjs/common";
+import http from "node:http";
+import https from "node:https";
+
+import { Injectable, type OnModuleDestroy } from "@nestjs/common";
 import axios, { type AxiosInstance } from "axios";
 
 import {
@@ -20,17 +23,28 @@ export type Sleep = (ms: number) => Promise<void>;
 
 const defaultSleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** HTTP client for the ecosystem's backends: long timeout plus retry with
- *  backoff for the failures a cold start produces. */
+/** HTTP client for the ecosystem's backends: keep-alive pooling, long timeout,
+ *  and retry with backoff for the failures a cold start produces. */
 @Injectable()
-export class UpstreamHttpClient {
+export class UpstreamHttpClient implements OnModuleDestroy {
+  readonly httpAgent: http.Agent;
+  readonly httpsAgent: https.Agent;
   readonly http: AxiosInstance;
 
   constructor() {
+    this.httpAgent = new http.Agent({ keepAlive: true, maxSockets: 24 });
+    this.httpsAgent = new https.Agent({ keepAlive: true, maxSockets: 24 });
     this.http = axios.create({
       timeout: REQUEST_TIMEOUT_MS,
+      httpAgent: this.httpAgent,
+      httpsAgent: this.httpsAgent,
       headers: { Accept: "application/json" },
     });
+  }
+
+  onModuleDestroy(): void {
+    this.httpAgent.destroy();
+    this.httpsAgent.destroy();
   }
 
   /** Overridable in tests to avoid real waiting. */
