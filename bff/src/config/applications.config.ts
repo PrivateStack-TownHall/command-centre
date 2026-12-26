@@ -18,9 +18,9 @@ export interface ApplicationDefinition {
    *  `{ success: true }`, which is enough for UP/DOWN. */
   healthEndpoint?: string;
   statsEndpoint?: string;
-  /** Process, memory and database information (Kings Brew only so far). */
+  /** Process, memory and database information. */
   monitoringEndpoint?: string;
-  /** Public feed of recent events (Kings Brew only so far). */
+  /** Public feed of recent events. */
   activitiesEndpoint?: string;
   /** Flat, unauthenticated lists used for the "latest" sections. */
   reviewsEndpoint?: string;
@@ -136,6 +136,7 @@ export const APPLICATIONS: readonly ApplicationDefinition[] = [
     statsEndpoint: "/stats",
     monitoringEndpoint: "/monitoring",
     activitiesEndpoint: "/activities",
+    reviewsEndpoint: "/public/reviews",
   },
   {
     id: "waretrack",

@@ -108,12 +108,16 @@ export function summarizeReviews(body: unknown, limit: number): ReviewsSection {
       .slice(0, limit)
       .map((review) => {
         const product = isObject(review.product) ? review.product : {};
+        const book = isObject(review.book) ? review.book : {};
         const user = isObject(review.user) ? review.user : {};
 
         return {
           id: (review.id as number | string | undefined) ?? null,
-          productId: (review.productId as number | string | undefined) ?? null,
-          productName: str(product.name),
+          productId:
+            (review.productId as number | string | undefined) ??
+            (review.bookId as number | string | undefined) ??
+            null,
+          productName: str(product.name) ?? str(book.title),
           rating: num(review.rating),
           comment: str(review.comment),
           customerName: str(user.fullName),
