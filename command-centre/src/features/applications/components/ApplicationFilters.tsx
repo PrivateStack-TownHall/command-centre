@@ -61,10 +61,12 @@ function ApplicationFilters({
   // Debounce the search box locally so we don't fire a request on every
   // keystroke — only ~400ms after the user stops typing.
   const [localSearch, setLocalSearch] = useState(search);
+  const [prevSearch, setPrevSearch] = useState(search);
 
-  useEffect(() => {
+  if (prevSearch !== search) {
+    setPrevSearch(search);
     setLocalSearch(search);
-  }, [search]);
+  }
 
   useEffect(() => {
     const timeout = setTimeout(() => {
