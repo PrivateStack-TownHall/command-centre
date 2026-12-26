@@ -27,8 +27,8 @@ import {
 import {
   createAutoColumns,
   humanize,
+  isHiddenField,
   renderValue,
-  HIDDEN_FIELDS,
 } from "../columns/createAutoColumns";
 import { useApplicationResource } from "../hooks/useApplicationResource";
 import {
@@ -408,7 +408,7 @@ function ApplicationPageContent({ appId }: { appId: string | undefined }) {
                   className="space-y-1.5 rounded-md border border-slate-200 p-3"
                 >
                   {Object.keys(item)
-                    .filter((key) => !HIDDEN_FIELDS.has(key))
+                    .filter((key) => !isHiddenField(key))
                     .filter((key) => !Array.isArray((item as Record<string, unknown>)[key]))
                     .map((key) => (
                       <div

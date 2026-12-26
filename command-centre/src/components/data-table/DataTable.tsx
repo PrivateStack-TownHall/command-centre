@@ -54,7 +54,7 @@ function DataTable<TData>({
 
   if (isLoading) {
     return (
-      <div className="rounded-sm border border-gray-200 bg-white">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <Loading label="Fetching data..." />
       </div>
     );
@@ -62,7 +62,7 @@ function DataTable<TData>({
 
   if (isError) {
     return (
-      <div className="rounded-sm border border-gray-200 bg-white">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <ErrorState description="Couldn't load this data. Please try again shortly." />
       </div>
     );
@@ -70,50 +70,61 @@ function DataTable<TData>({
 
   if (data.length === 0) {
     return (
-      <div className="rounded-sm border border-gray-200 bg-white">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <EmptyState />
       </div>
     );
   }
 
   return (
-    <div className="rounded-sm border border-gray-200 bg-white">
-      <Table>
-        <TableHeader className="bg-slate-50">
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id} className="border border-gray-200">
-              {headerGroup.headers.map((header) => (
-                <TableHead key={header.id} className="border border-gray-200">
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext(),
-                      )}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader className="bg-slate-50/80">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow
+                key={headerGroup.id}
+                className="border-b border-slate-200 hover:bg-transparent"
+              >
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className="whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500"
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
 
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow
-              key={row.id}
-              onClick={() => onRowClick?.(row.original)}
-              className={`hover:bg-slate-50 transition-colors border border-gray-200 ${
-                onRowClick ? "cursor-pointer" : ""
-              }`}
-            >
-              {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className="border border-gray-200">
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          <TableBody className="divide-y divide-slate-100">
+            {table.getRowModel().rows.map((row) => (
+              <TableRow
+                key={row.id}
+                onClick={() => onRowClick?.(row.original)}
+                className={`border-0 transition-colors hover:bg-slate-50/80 ${
+                  onRowClick ? "cursor-pointer" : ""
+                }`}
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell
+                    key={cell.id}
+                    className="px-4 py-3 align-middle text-sm text-slate-700"
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }
