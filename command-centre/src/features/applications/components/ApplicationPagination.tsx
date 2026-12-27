@@ -1,9 +1,9 @@
 import { memo } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface ApplicationPaginationProps {
   page: number;
   totalPages: number;
-
   onPageChange: (page: number) => void;
 }
 
@@ -12,80 +12,56 @@ function ApplicationPagination({
   totalPages,
   onPageChange,
 }: ApplicationPaginationProps) {
-  const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
+  if (totalPages <= 1) return null;
+
+  const visiblePages: number[] = [];
+  const start = Math.max(1, page - 2);
+  const end = Math.min(totalPages, start + 4);
+  for (let p = Math.max(1, end - 4); p <= end; p += 1) {
+    visiblePages.push(p);
+  }
 
   return (
-    <div className="my-6 flex items-center justify-between border-t border-slate-200 pt-4">
-      <div className="text-sm text-slate-500">
-        Page {page} of {totalPages}
+    <div className="cc-card flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+      <div className="font-semibold text-slate-500">
+        Page <span className="font-data font-extrabold text-slate-800">{page}</span> of{" "}
+        <span className="font-data font-extrabold text-slate-800">{totalPages}</span>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <button
-          disabled={page === 1}
+          type="button"
+          disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="
-            rounded-lg
-            border
-            border-slate-200
-            bg-white
-            px-4
-            py-2
-            text-sm
-            font-medium
-            transition-colors
-            hover:bg-slate-50
-            disabled:cursor-not-allowed
-            disabled:opacity-50
-          "
+          className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Previous
+          <ChevronLeft size={13} />
+          <span>Previous</span>
         </button>
 
-        <div className="flex items-center gap-1">
-          {pages.map((currentPage) => (
-            <button
-              key={currentPage}
-              onClick={() => onPageChange(currentPage)}
-              className={`
-                h-10
-                min-w-10
-                rounded-lg
-                border
-                text-sm
-                font-medium
-                transition-colors
-                ${
-                  page === currentPage
-                    ? "border-blue-500 bg-blue-50 text-blue-600"
-                    : "border-slate-200 bg-white hover:bg-slate-50"
-                }
-              `}
-            >
-              {currentPage}
-            </button>
-          ))}
-        </div>
+        {visiblePages.map((currentPage) => (
+          <button
+            key={currentPage}
+            type="button"
+            onClick={() => onPageChange(currentPage)}
+            className={`h-8 min-w-8 rounded-xl px-2 font-data font-extrabold transition-colors ${
+              page === currentPage
+                ? "bg-[#0F2D6B] text-white shadow-xs"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            {currentPage}
+          </button>
+        ))}
 
         <button
-          disabled={page === totalPages}
+          type="button"
+          disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="
-            rounded-lg
-            border
-            border-slate-200
-            bg-white
-            px-4
-            py-2
-            text-sm
-            font-medium
-            transition-colors
-            hover:bg-slate-50
-            disabled:cursor-not-allowed
-            disabled:opacity-50
-          "
+          className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Next
+          <span>Next</span>
+          <ChevronRight size={13} />
         </button>
       </div>
     </div>

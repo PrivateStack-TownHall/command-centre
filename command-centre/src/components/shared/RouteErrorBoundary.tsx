@@ -1,15 +1,13 @@
-import { TriangleAlert, RefreshCcw, Home } from "lucide-react";
-import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router-dom";
+import { Home, RefreshCcw, TriangleAlert } from "lucide-react";
+import {
+  isRouteErrorResponse,
+  useNavigate,
+  useRouteError,
+} from "react-router-dom";
 
 import { PATHS } from "@/app/routes/paths";
 
-/**
- * Used as the `errorElement` for every route. Without this, an
- * unhandled error anywhere in a page (e.g. the "categories.slice is not
- * a function" crash) takes down the whole app with the browser's raw
- * error overlay. This catches it and shows something a user can act on.
- */
-function RouteErrorBoundary() {
+export default function RouteErrorBoundary() {
   const error = useRouteError();
   const navigate = useNavigate();
 
@@ -20,68 +18,41 @@ function RouteErrorBoundary() {
       : "An unexpected error occurred.";
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-6 text-center">
-      <div className="rounded-full bg-red-100 p-5">
-        <TriangleAlert size={48} className="text-red-600" />
-      </div>
+    <div className="flex min-h-[75vh] flex-col items-center justify-center px-6 text-center">
+      <div className="cc-card flex max-w-lg flex-col items-center gap-5 p-8">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+          <TriangleAlert size={28} />
+        </div>
 
-      <div className="space-y-2">
-        <h1 className="text-xl font-semibold text-slate-900">
-          Something went wrong
-        </h1>
+        <div className="space-y-1.5">
+          <h1 className="text-lg font-extrabold text-slate-950">
+            Something went wrong
+          </h1>
+          <p className="text-xs leading-relaxed text-slate-500">
+            {String(message)}
+          </p>
+        </div>
 
-        <p className="max-w-md text-sm text-slate-500">{String(message)}</p>
-      </div>
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
+          >
+            <RefreshCcw size={14} />
+            <span>Reload Page</span>
+          </button>
 
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => window.location.reload()}
-          className="
-            inline-flex
-            items-center
-            gap-2
-            rounded-md
-            border
-            border-slate-200
-            bg-white
-            px-4
-            py-2
-            text-sm
-            font-medium
-            text-slate-700
-            shadow-sm
-            transition-colors
-            hover:bg-slate-100
-          "
-        >
-          <RefreshCcw size={16} />
-          Coba lagi
-        </button>
-
-        <button
-          onClick={() => navigate(PATHS.COMMANDCENTRE)}
-          className="
-            inline-flex
-            items-center
-            gap-2
-            rounded-md
-            bg-blue-600
-            px-4
-            py-2
-            text-sm
-            font-medium
-            text-white
-            shadow-sm
-            transition-colors
-            hover:bg-blue-700
-          "
-        >
-          <Home size={16} />
-          Kembali ke Dashboard
-        </button>
+          <button
+            type="button"
+            onClick={() => navigate(PATHS.COMMANDCENTRE)}
+            className="inline-flex items-center gap-2 rounded-full bg-[#0F2D6B] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0A204E]"
+          >
+            <Home size={14} />
+            <span>Back to Command Centre</span>
+          </button>
+        </div>
       </div>
     </div>
   );
 }
-
-export default RouteErrorBoundary;

@@ -1,78 +1,27 @@
 import type { ReactNode } from "react";
 
 interface AppShellProps {
-  sidebar: ReactNode;
   header: ReactNode;
+  dock: ReactNode;
   children: ReactNode;
 }
 
-function AppShell({ sidebar, header, children }: AppShellProps) {
+function AppShell({ header, dock, children }: AppShellProps) {
   return (
     <div
-      className="
-        flex
-        h-dvh
-        w-dvw
-        overflow-hidden
-
-        bg-gradient-to-br
-        from-blue-50
-        via-slate-50
-        to-amber-50
-      "
+      className="min-h-dvh w-full flex flex-col justify-between overflow-x-hidden"
+      style={{
+        background:
+          "radial-gradient(1200px 500px at 15% 0%, rgba(37, 99, 235, 0.08), transparent 65%), radial-gradient(1000px 420px at 85% 0%, rgba(139, 92, 246, 0.07), transparent 60%), #EEF3F9",
+      }}
     >
-      {sidebar}
+      {header}
 
-      <div
-        className="
-          my-4
-          mr-4
+      <main className="cc-container flex-1 pt-4">
+        {children}
+      </main>
 
-          flex
-          min-w-0
-          flex-1
-          flex-col
-
-          h-[calc(100dvh-2rem)]
-        "
-      >
-        <main
-          className="
-            flex
-            h-full
-            flex-col
-
-            rounded-md
-
-            border
-            border-white/50
-
-            bg-white/80
-
-            backdrop-blur-xl
-
-            shadow-lg
-            shadow-slate-200/50
-
-            overflow-hidden
-          "
-        >
-          {header}
-
-          <div
-            className="
-              flex-1
-
-              overflow-y-auto
-              overflow-x-hidden
-
-              p-6
-            "
-          >
-            {children}
-          </div>
-        </main>
-      </div>
+      {dock}
     </div>
   );
 }
