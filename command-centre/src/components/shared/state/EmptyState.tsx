@@ -5,23 +5,23 @@ interface EmptyStateProps {
   description?: string;
 }
 
-function EmptyState({
+export default function EmptyState({
   title = "No Data Found",
   description = "There is nothing to display right now.",
 }: EmptyStateProps) {
   return (
-    <div className="flex min-h-[400px] flex-col items-center justify-center">
-      <div className="rounded-full bg-slate-100 p-5">
-        <Inbox size={48} className="text-slate-400" />
+    <div className="cc-card flex min-h-[260px] flex-col items-center justify-center p-8 text-center">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <Inbox size={26} />
       </div>
 
-      <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+      <h3 className="mt-3.5 text-base font-extrabold text-slate-900">
+        {title}
+      </h3>
 
-      <p className="mt-2 max-w-md text-center text-sm text-muted-foreground">
+      <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
         {description}
       </p>
     </div>
   );
 }
-
-export default EmptyState;
