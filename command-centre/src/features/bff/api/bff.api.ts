@@ -2,7 +2,12 @@ import axios from "axios";
 
 import { unwrapItem } from "@/lib/api-response";
 
-import type { BffDashboard, BffMonitoring } from "../types/bff.type";
+import type {
+  BffDashboard,
+  BffMonitoring,
+  BffMonitoringHistory,
+  BffRefreshResult,
+} from "../types/bff.type";
 
 /** Base URL of the Command Centre BFF, e.g. http://localhost:3000 */
 export const BFF_URL = (import.meta.env.VITE_BFF_URL ?? "").replace(/\/+$/, "");
@@ -21,6 +26,7 @@ const http = axios.create({
 export const bffQueryKeys = {
   dashboard: ["bff", "dashboard"] as const,
   monitoring: ["bff", "monitoring"] as const,
+  history: (appId: string, hours = 24) => ["bff", "monitoring", "history", appId, hours] as const,
 };
 
 async function get<T>(path: string): Promise<T> {
@@ -40,6 +46,19 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const bffApi = {
-  getDashboard: () => get<BffDashboard>("/dashboard"),
+  getDashboard: () => get<BffDashboard>("/dashboard?limit=50"),
   getMonitoring: () => get<BffMonitoring>("/monitoring"),
+  getHistory: (appId: string, hours = 24) =>
+    get<BffMonitoringHistory>(
+      `/monitoring/history?appId=${encodeURIComponent(appId)}&hours=${hours}`,
+    ),
+  refreshSnapshots: async (appId?: string, force = false): Promise<BffRefreshResult[]> => {
+    if (!BFF_URL) throw new Error("VITE_BFF_URL is not set");
+    const params = new URLSearchParams();
+    if (appId) params.set("appId", appId);
+    if (force) params.set("force", "true");
+    const qs = params.toString();
+    const response = await http.post(`/snapshots/refresh${qs ? `?${qs}` : ""}`);
+    return unwrapItem<BffRefreshResult[]>(response.data) ?? [];
+  },
 };

@@ -57,9 +57,9 @@ export const badgeVariants = {
 
   medieval: `
     bg-gradient-to-r
-    from-[#D6B98C]/25
-    to-[#F3E7D1]/40
-    text-[#8B7355]
+    from-[#D6896C]/20
+    to-[#F5E1D8]/45
+    text-[#9A5238]
   `,
 
   leather: `
@@ -71,16 +71,16 @@ export const badgeVariants = {
 
   waretrack: `
     bg-gradient-to-r
-    from-[#0369A1]/15
-    to-[#7DD3FC]/25
-    text-[#0369A1]
+    from-[#14B8A6]/15
+    to-[#99F6E4]/30
+    text-[#0F766E]
   `,
 
   nomad: `
     bg-gradient-to-r
-    from-[#0F766E]/15
-    to-[#5EEAD4]/25
-    text-[#0F766E]
+    from-[#0891B2]/15
+    to-[#A5F3FC]/30
+    text-[#0E7490]
   `,
 } as const;
 

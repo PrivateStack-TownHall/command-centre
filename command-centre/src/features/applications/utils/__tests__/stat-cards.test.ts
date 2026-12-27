@@ -29,6 +29,11 @@ describe("buildStatCards", () => {
     expect(byKey(buildStatCards(resources, sources())).reviews.count).toBe(120);
   });
 
+  it("falls back to cached row counts when a statistic is absent", () => {
+    const cards = buildStatCards(resources, sources({ stats: {}, getLoadedRowCount: () => 2 }));
+    expect(byKey(cards).reviews.count).toBe(2);
+  });
+
   it("uses meta.total for the paginated resource without stats", () => {
     expect(byKey(buildStatCards(resources, sources())).entities.count).toBe(25);
   });

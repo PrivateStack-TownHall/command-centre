@@ -129,3 +129,27 @@ export interface BffMonitoring {
   };
   applications: BffMonitoringApplication[];
 }
+
+export interface BffMonitoringHistoryPoint {
+  status: "UP" | "DOWN";
+  reachable: boolean;
+  latencyMs: number | null;
+  checkedAt: string;
+}
+
+export interface BffMonitoringHistory {
+  id: string;
+  name: string;
+  emoji: string;
+  since: string;
+  hours: number;
+  uptimePercent: number | null;
+  averageLatencyMs: number | null;
+  checks: BffMonitoringHistoryPoint[];
+}
+
+export interface BffRefreshResult {
+  appId: string;
+  accepted: boolean;
+  reason?: string;
+}

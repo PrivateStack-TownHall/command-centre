@@ -125,7 +125,8 @@ function extractRelationLabel(record: Record<string, unknown>): {
     record.label ??
     record.caption ??
     record.code ??
-    record.invoice;
+    record.invoice ??
+    record.orderNumber;
 
   if (typeof primary === "string" && primary) {
     const secondary =
@@ -157,6 +158,12 @@ function extractRelationLabel(record: Record<string, unknown>): {
   }
 
   return null;
+}
+
+/** Keep relationship-only rows such as likes and favorites useful in CSV. */
+export function exportValue(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value ?? "";
+  return extractRelationLabel(value as Record<string, unknown>)?.primary ?? "";
 }
 
 export function renderValue(key: string, value: unknown): ReactNode {
@@ -339,6 +346,7 @@ const COLUMN_PRIORITY: Record<string, number> = {
   code: 1,
   sku: 1,
   invoice: 1,
+  orderNumber: 1,
   user: 2,
   author: 2,
   employee: 2,
