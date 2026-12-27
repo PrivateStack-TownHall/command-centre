@@ -1,8 +1,88 @@
-@import url("https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
+:root {
+  /* Command Centre Design System Palette */
+  --cc-primary: #0f2d6b;
+  --cc-primary-dark: #0a204e;
+  --cc-accent: #ff6b00;
+  --cc-support: #8b5cf6;
+  --cc-background: #ffffff;
+  --cc-surface: #f8fafc;
+  --cc-canvas: #eef3f9;
+  --cc-border: #cbd5e1;
+  --cc-border-subtle: #e2e8f0;
+  --cc-text: #0f172a;
+  --cc-text-secondary: #334155;
+  --cc-text-muted: #64748b;
+
+  /* Core System Colors */
+  --core-commerce: #f97316;
+  --core-operations: #14b8a6;
+  --core-booking: #06b6d4;
+  --core-saas: #8b5cf6;
+
+  /* Status Colors */
+  --status-online: #10b981;
+  --status-offline: #ef4444;
+  --status-warning: #f59e0b;
+  --status-maintenance: #64748b;
+
+  /* Typography */
+  --font-primary: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-data: "Segoe UI", "Manrope", system-ui, -apple-system, sans-serif;
+  --font-script: "Dancing Script", cursive;
+}
+
+html,
 body {
-  font-family: "Lato", sans-serif;
+  font-family: var(--font-primary);
+  color: var(--cc-text);
+  background-color: var(--cc-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+.font-data {
+  font-family: var(--font-data);
+}
+
+.cc-container {
+  @apply mx-auto w-full max-w-[1648px] px-4 sm:px-6;
+}
+
+.cc-card {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 8px 24px -12px rgba(15, 45, 107, 0.07);
+}
+
+.cc-glass {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }
