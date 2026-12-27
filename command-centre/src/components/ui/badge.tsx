@@ -9,15 +9,23 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+        default: "bg-[#0F2D6B] text-white [a&]:hover:bg-[#0B2252]",
         secondary:
-          "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
+          "bg-slate-100 text-slate-700 [a&]:hover:bg-slate-200",
         destructive:
-          "bg-destructive text-white focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
+          "bg-rose-50 text-rose-700 border-rose-200/80 [a&]:hover:bg-rose-100",
+        success:
+          "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+        warning:
+          "bg-amber-50 text-amber-700 border-amber-200/80",
+        info:
+          "bg-blue-50 text-blue-700 border-blue-200/80",
+        purple:
+          "bg-violet-50 text-violet-700 border-violet-200/80",
         outline:
-          "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 [a&]:hover:underline",
+          "border-slate-200 text-slate-700 bg-white [a&]:hover:bg-slate-50",
+        ghost: "[a&]:hover:bg-slate-100 [a&]:hover:text-slate-900",
+        link: "text-[#0F2D6B] underline-offset-4 [a&]:hover:underline",
       },
     },
     defaultVariants: {

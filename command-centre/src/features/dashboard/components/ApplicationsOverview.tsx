@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import {
   ArrowLeftRight,
   Bell,
@@ -25,7 +26,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { PATHS } from "@/app/routes/paths";
+import BrandTile from "@/components/shared/brand/BrandTile";
 import { getStatValue } from "@/features/applications/api/stats.api";
+import { CORE_GROUP_THEMES, getBrandTheme } from "@/lib/brand-theme.config";
 
 import type { CommandCentreApplication } from "../types/command-centre.type";
 
@@ -103,111 +107,106 @@ function getAppMetricRows(app: CommandCentreApplication): MetricRow[] {
 }
 
 function ApplicationsOverview({ applications }: ApplicationsOverviewProps) {
-  return (
-    <div
-      className="
-        rounded-xl
-        border
-        border-slate-200
-        bg-white
-        p-6
-        shadow-sm
-      "
-    >
-      <div className="mb-6">
-        <h2 className="text-lg font-semibold">Applications Overview</h2>
+  const navigate = useNavigate();
+  const liveApps = applications.filter(
+    (app) => app.id !== "medieval-airbnb" && app.id !== "nomad",
+  );
 
-        <p className="text-sm text-slate-500">
-          Current statistics across all connected applications.
-        </p>
+  return (
+    <section className="cc-card p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">
+            Ecosystem Domain Metrics
+          </h2>
+          <p className="text-xs text-slate-500">
+            Live entity counts across all 10 deployed Commerce Core and Operations Core APIs.
+          </p>
+        </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {applications.map((app) => {
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+        {liveApps.map((app) => {
           const metrics = getAppMetricRows(app);
+          const brand = getBrandTheme(app.id);
+          const core = CORE_GROUP_THEMES[brand.coreGroup];
+          const isOnline = app.health.status === "UP";
 
           return (
-            <div
+            <button
               key={app.id}
-              className="
-                rounded-xl
-                border
-                border-slate-200
-                bg-white
-                p-5
-                transition-all
-                hover:-translate-y-1
-                hover:shadow-md
-              "
+              type="button"
+              onClick={() => navigate(`${PATHS.APPLICATIONS}/${app.id}`)}
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-md"
             >
-              <div className="mb-5 flex items-center gap-3">
-                <div
-                  className="
-                    flex
-                    h-12
-                    w-12
-                    items-center
-                    justify-center
-                    rounded-xl
-                    bg-slate-100
-                    text-2xl
-                  "
-                >
-                  {app.emoji}
-                </div>
-
-                <div>
-                  <h3 className="font-semibold">{app.name}</h3>
-
-                  <p className="text-xs text-slate-500">{app.health.status}</p>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                {metrics.map((metric) => {
-                  const Icon = metric.icon;
-                  return (
-                    <div
-                      key={metric.label}
-                      className="flex items-center justify-between text-sm"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Icon className={`h-4 w-4 ${metric.colorClass}`} />
-                        {metric.label}
-                      </div>
-
-                      <span className="font-semibold">{metric.value}</span>
+              <div>
+                <div className="mb-3.5 flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <BrandTile
+                      appId={app.id}
+                      size="sm"
+                      status={isOnline ? "online" : "offline"}
+                    />
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-bold text-slate-900 group-hover:text-[#0F2D6B]">
+                        {app.name}
+                      </h3>
+                      <span
+                        className="inline-block rounded-full px-1.5 py-0.2 text-[10px] font-semibold"
+                        style={{
+                          backgroundColor: core.softBg,
+                          color: core.color,
+                        }}
+                      >
+                        {core.shortLabel}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-5 border-t pt-3">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Database</span>
-
-                  <span
-                    className={
-                      app.monitoring.database.status === "CONNECTED"
-                        ? "font-medium text-emerald-600"
-                        : "font-medium text-red-600"
-                    }
-                  >
-                    {app.monitoring.database.status}
-                  </span>
+                  </div>
                 </div>
 
-                <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                  <span>Latency</span>
+                <div className="space-y-2">
+                  {metrics.map((metric) => {
+                    const Icon = metric.icon;
+                    return (
+                      <div
+                        key={metric.label}
+                        className="flex items-center justify-between text-xs"
+                      >
+                        <div className="flex items-center gap-2 text-slate-600">
+                          <Icon className={`h-3.5 w-3.5 ${metric.colorClass}`} />
+                          <span>{metric.label}</span>
+                        </div>
 
-                  <span>{app.monitoring.database.latency} ms</span>
+                        <span className="font-data font-bold text-slate-900">
+                          {metric.value.toLocaleString()}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-            </div>
+
+              <div className="mt-3.5 flex items-center justify-between border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-500">
+                <span
+                  className={
+                    app.monitoring.database.status === "CONNECTED"
+                      ? "font-semibold text-emerald-600"
+                      : "font-semibold text-slate-400"
+                  }
+                >
+                  DB {app.monitoring.database.status}
+                </span>
+                <span className="font-data">
+                  {app.monitoring.database.latency > 0
+                    ? `${app.monitoring.database.latency} ms`
+                    : "—"}
+                </span>
+              </div>
+            </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
 
