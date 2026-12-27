@@ -48,20 +48,62 @@ export function buildResourceParams(
 
 /**
  * Browser-side search for resources whose endpoint has no `?search=`.
- * Matches the keyword against every top-level string/number field.
+ * Include nested names and descriptions displayed in related records.
  */
 export function filterRowsBySearch<T>(rows: T[], search: string): T[] {
   const keyword = search.trim().toLowerCase();
 
   if (!keyword) return rows;
 
-  return rows.filter((row) => {
-    if (!row || typeof row !== "object") return false;
-
-    return Object.values(row as Record<string, unknown>).some(
-      (value) =>
-        (typeof value === "string" || typeof value === "number") &&
-        String(value).toLowerCase().includes(keyword),
+  function matches(value: unknown): boolean {
+    if (typeof value === "string" || typeof value === "number") {
+      return String(value).toLowerCase().includes(keyword);
+    }
+    if (!value || typeof value !== "object") return false;
+    return Object.entries(value).some(([key, field]) =>
+      !/password|token|secret/i.test(key) && matches(field),
     );
-  });
+  }
+
+  return rows.filter(matches);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Project child tables without changing the parent list in the query cache. */
+export function getResourceRows(
+  rows: unknown[],
+  relation?: ResourceConfig["relation"],
+): unknown[] {
+  if (!relation) return rows;
+
+  const result: Record<string, unknown>[] = [];
+  for (const parent of rows) {
+    if (!isRecord(parent)) continue;
+    const children = relation === "bookAuthors" ? parent.authors
+      : relation === "bookGenres" ? parent.genres : parent.items;
+    if (!Array.isArray(children)) continue;
+
+    for (const child of children) {
+      if (!isRecord(child)) continue;
+      if (relation === "bookAuthors" || relation === "bookGenres") {
+        const key = relation === "bookAuthors" ? "author" : "genre";
+        const linked = child[key];
+        result.push({ book: parent.title, [key]: isRecord(linked) ? linked.name : linked });
+        continue;
+      }
+
+      const ref = relation === "purchaseItems" ? "invoice"
+        : relation === "transferItems" ? "code" : "orderNumber";
+      const { product, productName, ...fields } = child;
+      result.push({
+        [ref]: parent[ref],
+        product: productName ?? (isRecord(product) ? product.name : product),
+        ...fields,
+      });
+    }
+  }
+  return result;
 }
