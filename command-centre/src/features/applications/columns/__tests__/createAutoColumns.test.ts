@@ -1,4 +1,14 @@
-import { createAutoColumns, isHiddenField } from "@/features/applications/columns/createAutoColumns";
+import { createAutoColumns, exportValue, isHiddenField } from "@/features/applications/columns/createAutoColumns";
+
+describe("exportValue", () => {
+  it("exports readable relation labels without serializing nested records", () => {
+    expect(exportValue({ fullName: "Ana", email: "ana@example.com" })).toBe("Ana");
+    expect(exportValue({ name: "Sensor", id: "123" })).toBe("Sensor");
+    expect(exportValue({ orderNumber: "A-12", user: { fullName: "Ana" } })).toBe("A-12");
+    expect(exportValue({ id: "123" })).toBe("");
+    expect(exportValue(false)).toBe(false);
+  });
+});
 
 describe("createAutoColumns", () => {
   it("hides raw id and foreign-key *Id columns and prepends a clean # index column", () => {

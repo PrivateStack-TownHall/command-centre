@@ -9,22 +9,29 @@ import {
   Building2,
   Coffee,
   Compass,
+  CreditCard,
   FolderKanban,
   Globe,
+  Heart,
   History,
   Home,
   ImageIcon,
+  MapPin,
+  MessageCircle,
   MessagesSquare,
   Newspaper,
   Package,
   PenLine,
   Receipt,
   Sandwich,
+  ScrollText,
+  Settings,
   ShoppingCart,
   Star,
   Store,
   Tag,
   Tags,
+  ThumbsUp,
   Truck,
   UserCheck,
   Users,
@@ -39,7 +46,6 @@ import type { BadgeColor } from "@/lib/badge-variants";
 import { createEntityColumns } from "../columns/createEntityColumns";
 import { categoryColumns } from "../columns/category.columns";
 import { imageColumns } from "../columns/image.columns";
-import { reviewColumns } from "../columns/review.columns";
 
 const getApp = (id: string) => APPLICATIONS.find((app) => app.id === id)!;
 
@@ -65,6 +71,8 @@ export interface ResourceConfig {
   /** Shown on the resource's stat card. */
   icon: LucideIcon;
   endpoint: string;
+  /** A child table returned as part of the parent list. */
+  relation?: "bookAuthors" | "bookGenres" | "orderItems" | "purchaseItems" | "transferItems";
   /** Server-side `?page=` & `?limit=` with a `meta` block in the response. */
   paginated?: boolean;
   /** The list endpoint needs an admin bearer token, which Command Centre
@@ -75,7 +83,7 @@ export interface ResourceConfig {
   /** Dot-path into the app's /stats response, e.g. "products.total".
    *  Used to show a badge count without having to fetch the full tab. */
   statsKey?: string;
-  // Heterogeneous entity column definitions across apps (Coffee, Burger, Category, Image, Review)
+  // Heterogeneous entity column definitions across apps (Coffee, Burger, Category, Image)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   columns?: ColumnDef<any>[];
 }
@@ -141,11 +149,20 @@ const commerceEntityColumns = (
   unitLabel: string,
 ) => createEntityColumns({ icon, color, unitLabel });
 
+const publicAuditLogs: ResourceConfig = {
+  key: "auditLogs", label: "Audit Logs", icon: ScrollText, endpoint: "/public/audit-logs",
+};
+
+const commerceResources: ResourceConfig[] = [
+  { key: "favorites", label: "Favorites", icon: Heart, endpoint: "/public/favorites", statsKey: "favorites.total" },
+  { key: "cart", label: "Cart Items", icon: ShoppingCart, endpoint: "/public/cart" },
+  { key: "orderItems", label: "Order Items", icon: Receipt, endpoint: "/public/orders", relation: "orderItems" },
+  { key: "payments", label: "Payments", icon: CreditCard, endpoint: "/public/payments", statsKey: "payments.total" },
+  { key: "statusHistory", label: "Status History", icon: History, endpoint: "/public/order-status-history" },
+  { ...publicAuditLogs, endpoint: "/audit-logs", requiresAuth: true },
+];
+
 export const APPLICATION_CONFIG = {
-  // ───────────────────────────────────────────────────────────────────
-  // commerce-core — unchanged shape (do not modify these 5 apps' tabs).
-  // Only Kings Brew is confirmed (via swagger) to have GET /stats.
-  // ───────────────────────────────────────────────────────────────────
   "kings-brew": {
     app: getApp("kings-brew"),
     emoji: "☕",
@@ -169,7 +186,7 @@ export const APPLICATION_CONFIG = {
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/coffee-categories", statsKey: "categories.total", columns: categoryColumns },
       { key: "images", label: "Images", icon: ImageIcon, endpoint: "/coffee-images", statsKey: "images.total", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
+      ...commerceResources,
     ]),
   } as ApplicationConfig,
 
@@ -196,7 +213,7 @@ export const APPLICATION_CONFIG = {
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/menu-categories", statsKey: "categories.total", columns: categoryColumns },
       { key: "images", label: "Images", icon: ImageIcon, endpoint: "/menu-images", statsKey: "images.total", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
+      ...commerceResources,
     ]),
   } as ApplicationConfig,
 
@@ -223,7 +240,7 @@ export const APPLICATION_CONFIG = {
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/burger-categories", statsKey: "categories.total", columns: categoryColumns },
       { key: "images", label: "Images", icon: ImageIcon, endpoint: "/burger-images", statsKey: "images.total", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
+      ...commerceResources,
     ]),
   } as ApplicationConfig,
 
@@ -250,7 +267,7 @@ export const APPLICATION_CONFIG = {
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/inventory-categories", statsKey: "categories.total", columns: categoryColumns },
       { key: "images", label: "Images", icon: ImageIcon, endpoint: "/inventory-images", statsKey: "images.total", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
+      ...commerceResources,
     ]),
   } as ApplicationConfig,
 
@@ -277,19 +294,10 @@ export const APPLICATION_CONFIG = {
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/catalog-categories", statsKey: "categories.total", columns: categoryColumns },
       { key: "images", label: "Images", icon: ImageIcon, endpoint: "/catalog-images", statsKey: "images.total", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", statsKey: "reviews.total", columns: reviewColumns },
+      ...commerceResources,
     ]),
   } as ApplicationConfig,
 
-  // ───────────────────────────────────────────────────────────────────
-  // operations-core — resources corrected against the uploaded swagger:
-  //  - Comments/Dependents that are nested per-parent (not flat lists)
-  //    become a contextual `detail` panel instead of their own tab.
-  //  - Likes/Stars have no list endpoint at all (toggle-only) — dropped.
-  //  - Endpoints requiring another required query param with no natural
-  //    "give me everything" mode (Stocks, Locations) are left out for
-  //    now rather than showing a permanently empty/erroring tab.
-  // ───────────────────────────────────────────────────────────────────
   codigram: {
     app: getApp("codigram"),
     emoji: "📸",
@@ -309,10 +317,12 @@ export const APPLICATION_CONFIG = {
         params: { category: { param: "categoryId", optionsFrom: "categories" } },
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/post-categories", statsKey: "categories.total" },
+      { key: "comments", label: "Comments", icon: MessageCircle, endpoint: "/public/post-comments", statsKey: "comments.total" },
+      { key: "likes", label: "Likes", icon: ThumbsUp, endpoint: "/public/post-likes", statsKey: "likes.total" },
       { key: "notifications", label: "Notifications", icon: Bell, endpoint: "/public/notifications", statsKey: "notifications.total" },
+      publicAuditLogs,
     ]),
 
-    // Comments are nested: GET /posts/:postId/comments — not a flat list.
     detail: {
       label: "Comments",
       endpoint: (postId) => `/posts/${postId}/comments`,
@@ -340,10 +350,13 @@ export const APPLICATION_CONFIG = {
         // no categories endpoint to build a dropdown from — search only.
         params: { search: true },
       },
+      { key: "comments", label: "Comments", icon: MessageCircle, endpoint: "/public/thread-comments", statsKey: "comments.total" },
+      { key: "likes", label: "Likes", icon: ThumbsUp, endpoint: "/public/thread-likes", statsKey: "likes.total" },
+      { key: "stars", label: "Stars", icon: Star, endpoint: "/public/thread-stars", statsKey: "stars.total" },
       { key: "notifications", label: "Notifications", icon: Bell, endpoint: "/public/notifications", statsKey: "notifications.total" },
+      publicAuditLogs,
     ]),
 
-    // Comments are nested: GET /threads/:threadId/comments.
     detail: {
       label: "Comments",
       endpoint: (threadId) => `/threads/${threadId}/comments`,
@@ -373,10 +386,12 @@ export const APPLICATION_CONFIG = {
       { key: "genres", label: "Genres", icon: Tags, endpoint: "/genres", statsKey: "genres.total" },
       { key: "authors", label: "Authors", icon: PenLine, endpoint: "/authors", statsKey: "authors.total" },
       { key: "publishers", label: "Publishers", icon: Building2, endpoint: "/publishers", statsKey: "publishers.total" },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/public/reviews", statsKey: "reviews.total" },
+      { key: "bookAuthors", label: "Book Authors", icon: PenLine, endpoint: "/books", relation: "bookAuthors" },
+      { key: "bookGenres", label: "Book Genres", icon: Tags, endpoint: "/books", relation: "bookGenres" },
+      publicAuditLogs,
     ]),
 
-    // Reviews are nested per book: GET /books/:id/reviews (Opsi C).
+    // A selected book can still show its own reviews in the detail panel.
     detail: {
       label: "Reviews",
       endpoint: (bookId) => `/books/${bookId}/reviews`,
@@ -405,16 +420,11 @@ export const APPLICATION_CONFIG = {
       { key: "departments", label: "Departments", icon: Building, endpoint: "/departments", statsKey: "departments.total" },
       { key: "jobs", label: "Jobs", icon: Briefcase, endpoint: "/jobs", statsKey: "jobs.total" },
       { key: "regions", label: "Regions", icon: Globe, endpoint: "/regions", statsKey: "regions.total" },
+      { key: "countries", label: "Countries", icon: Globe, endpoint: "/countries", statsKey: "countries.total", params: { category: { param: "regionId", optionsFrom: "regions" } } },
+      { key: "locations", label: "Locations", icon: MapPin, endpoint: "/locations", statsKey: "locations.total", params: { category: { param: "countryId", optionsFrom: "countries" } } },
+      publicAuditLogs,
     ]),
 
-    // Dependents are nested per employee
-    // (GET /employee-profiles/:id/dependents) and both endpoints need an
-    // admin token — re-enable this panel once Command Centre has auth:
-    // detail: {
-    //   label: "Dependents",
-    //   endpoint: (employeeId) => `/employee-profiles/${employeeId}/dependents`,
-    //   parentResourceKey: "employees",
-    // },
   } as ApplicationConfig,
 
   waretrack: {
@@ -438,11 +448,16 @@ export const APPLICATION_CONFIG = {
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/product-categories", statsKey: "categories.total" },
       { key: "warehouses", label: "Warehouses", icon: Warehouse, endpoint: "/warehouses", statsKey: "warehouses.total" },
       { key: "stocks", label: "Stocks", icon: Boxes, endpoint: "/public/stocks", statsKey: "stocks.total" },
+      { key: "locations", label: "Warehouse Locations", icon: MapPin, endpoint: "/warehouse-locations", params: { category: { param: "warehouseId", optionsFrom: "warehouses" } } },
       { key: "movements", label: "Movements", icon: History, endpoint: "/public/movements", statsKey: "movements.total" },
       { key: "purchases", label: "Purchases", icon: Receipt, endpoint: "/public/purchases", statsKey: "purchases.total" },
+      { key: "purchaseItems", label: "Purchase Items", icon: Receipt, endpoint: "/public/purchases", relation: "purchaseItems" },
       { key: "transfers", label: "Transfers", icon: ArrowLeftRight, endpoint: "/public/transfers", statsKey: "transfers.total" },
+      { key: "transferItems", label: "Transfer Items", icon: ArrowLeftRight, endpoint: "/public/transfers", relation: "transferItems" },
       { key: "suppliers", label: "Suppliers", icon: Truck, endpoint: "/suppliers", statsKey: "suppliers.total" },
       { key: "brands", label: "Brands", icon: Tag, endpoint: "/brands", statsKey: "brands.total" },
+      { key: "settings", label: "Settings", icon: Settings, endpoint: "/public/settings" },
+      publicAuditLogs,
     ]),
   } as ApplicationConfig,
 
@@ -470,7 +485,6 @@ export const APPLICATION_CONFIG = {
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/property-categories", columns: categoryColumns },
       { key: "images", label: "Images", icon: ImageIcon, endpoint: "/property-images", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", columns: reviewColumns },
     ]),
   } as ApplicationConfig,
 
@@ -478,14 +492,14 @@ export const APPLICATION_CONFIG = {
     app: getApp("nomad"),
     emoji: "🧭",
     color: "nomad",
-    entityName: "Listing",
-    entityPluralName: "Listings",
+    entityName: "Gear",
+    entityPluralName: "Rental Gear",
     publicEndpoints: { reviews: null, orders: null },
 
     resources: defineResources([
       {
         key: "entities",
-        label: "Listings",
+        label: "Rental Gear",
         icon: Compass,
         endpoint: "/listings",
         paginated: true,
@@ -494,7 +508,6 @@ export const APPLICATION_CONFIG = {
       },
       { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/listing-categories", columns: categoryColumns },
       { key: "images", label: "Images", icon: ImageIcon, endpoint: "/listing-images", columns: imageColumns },
-      { key: "reviews", label: "Reviews", icon: Star, endpoint: "/reviews", columns: reviewColumns },
     ]),
   } as ApplicationConfig,
 } as const;
