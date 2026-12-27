@@ -18,7 +18,13 @@ const ApplicationPage = lazy(
 );
 
 const ReviewPage = lazy(() => import("@/features/reviews/pages/ReviewPage"));
+const ReviewDetailPage = lazy(
+  () => import("@/features/reviews/pages/ReviewDetailPage"),
+);
 const OrdersPage = lazy(() => import("@/features/orders/pages/OrdersPage"));
+const OrderDetailPage = lazy(
+  () => import("@/features/orders/pages/OrderDetailPage"),
+);
 const MonitoringPage = lazy(
   () => import("@/features/monitoring/pages/MonitoringPage"),
 );
@@ -60,8 +66,20 @@ const router = createBrowserRouter([
       },
 
       {
+        path: PATHS.REVIEW_DETAIL,
+        element: <ReviewDetailPage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+
+      {
         path: PATHS.ORDERS,
         element: <OrdersPage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+
+      {
+        path: PATHS.ORDER_DETAIL,
+        element: <OrderDetailPage />,
         errorElement: <RouteErrorBoundary />,
       },
 
