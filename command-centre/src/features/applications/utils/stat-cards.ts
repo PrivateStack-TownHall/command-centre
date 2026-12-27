@@ -36,7 +36,7 @@ export function buildStatCards(
     if (resource.statsKey) {
       return {
         ...card,
-        count: getStatValue(sources.stats, resource.statsKey),
+        count: getStatValue(sources.stats, resource.statsKey) ?? sources.getLoadedRowCount(resource),
         isCountLoading: sources.isStatsLoading,
       };
     }
