@@ -65,6 +65,8 @@ export interface ResourceConfig {
   /** Shown on the resource's stat card. */
   icon: LucideIcon;
   endpoint: string;
+  /** A child table returned as part of the parent list. */
+  relation?: "bookAuthors" | "bookGenres" | "orderItems" | "purchaseItems" | "transferItems";
   /** Server-side `?page=` & `?limit=` with a `meta` block in the response. */
   paginated?: boolean;
   /** The list endpoint needs an admin bearer token, which Command Centre

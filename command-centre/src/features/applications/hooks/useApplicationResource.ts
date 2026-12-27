@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import { resourceApi, type ResourceParams } from "../api/resource.api";
 
@@ -7,9 +7,7 @@ interface UseApplicationResourceOptions {
 }
 
 /**
- * Fetches one resource (tab) of one application. Keeps previous rows on
- * screen during pagination, search, or sort changes so the table never
- * flashes back to an empty loading skeleton.
+ * Fetches one resource (tab) of one application. Never show prior results for a different tab or filter.
  */
 export function useApplicationResource<T = unknown>(
   appId: string,
@@ -24,8 +22,6 @@ export function useApplicationResource<T = unknown>(
     queryFn: () => resourceApi.getAll<T>(baseUrl, endpoint, params, appId),
 
     enabled: enabled && !!baseUrl && !!endpoint,
-
-    placeholderData: keepPreviousData,
 
     staleTime: 1000 * 60 * 5,
   });
