@@ -56,7 +56,7 @@ export function toCommandCentreApplication(
         external: 0,
       },
       database: {
-        status: app.monitoring?.database.status ?? "-",
+        status: app.monitoring?.database.status ?? app.health?.database ?? "-",
         latency: app.monitoring?.database.latencyMs ?? 0,
       },
       response: { generatedAt: app.monitoring?.generatedAt ?? "" },

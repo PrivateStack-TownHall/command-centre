@@ -135,7 +135,7 @@ export const APPLICATIONS: Application[] = [
     url: import.meta.env.VITE_WARETRACK_URL ?? "",
   },
 
-  // TEMPLATE applications — no real backend yet.
+  // Booking Core
   {
     id: "medieval-airbnb",
     name: "Medieval Airbnb",

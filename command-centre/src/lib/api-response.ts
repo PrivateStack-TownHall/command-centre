@@ -64,7 +64,11 @@ export function unwrapItem<T>(payload: unknown): T | undefined {
 /** Extracts pagination meta, if present. */
 export function unwrapMeta(payload: unknown): PaginationMeta | undefined {
   if (payload && typeof payload === "object" && "meta" in payload) {
-    return (payload as ApiEnvelope<unknown>).meta;
+    const meta = (payload as ApiEnvelope<unknown>).meta;
+    if (meta && typeof meta === "object" && "pagination" in meta) {
+      return (meta as { pagination: PaginationMeta }).pagination;
+    }
+    return meta;
   }
 
   return undefined;

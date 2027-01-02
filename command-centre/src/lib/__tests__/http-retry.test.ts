@@ -27,6 +27,10 @@ describe("isRetryableError", () => {
 });
 
 describe("shouldRetryRequest", () => {
+  it("leaves HTTP 429 retries to the BFF", () => {
+    expect(shouldRetryRequest(0, withStatus(429))).toBe(false);
+  });
+
   it("stops after the maximum number of retries", () => {
     expect(shouldRetryRequest(0, withStatus(503))).toBe(true);
     expect(shouldRetryRequest(2, withStatus(503))).toBe(true);

@@ -40,6 +40,11 @@ describe("unwrapItem", () => {
 });
 
 describe("unwrapMeta", () => {
+  it("reads pagination from the booking API envelope", () => {
+    const pagination = { page: 2, limit: 10, total: 15, totalPages: 2 };
+    expect(unwrapMeta({ data: [], meta: { pagination } })).toEqual(pagination);
+  });
+
   it("extracts pagination meta when present", () => {
     const meta = { page: 1, limit: 10, total: 30, totalPages: 3 };
 
