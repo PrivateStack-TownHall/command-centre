@@ -22,7 +22,7 @@ export default function ApiDirectory({ applications }: ApiDirectoryProps) {
       config.statsEndpoint,
     ].filter((path): path is string => Boolean(path)));
 
-    return [{ id, url, routes: [...routes], path: config.app.path }];
+    return [{ id, url, routes: [...routes], path: config.app.path, docs: config.docsEndpoint ?? "/api" }];
   });
 
   if (!services.length) return null;
@@ -39,7 +39,7 @@ export default function ApiDirectory({ applications }: ApiDirectoryProps) {
       </div>
 
       <div className="grid items-start gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {services.map(({ id, url, path, routes }) => {
+        {services.map(({ id, url, path, routes, docs }) => {
           const brand = getBrandTheme(id);
           return (
             <article key={id} className="min-w-0 overflow-hidden rounded-xl border border-slate-200">
@@ -63,13 +63,13 @@ export default function ApiDirectory({ applications }: ApiDirectoryProps) {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Open Render for ${brand.name}`}
+                    aria-label={`Open API for ${brand.name}`}
                     className="inline-flex grow items-center justify-center gap-1 rounded-md border border-slate-200 px-1.5 py-2 text-slate-700 hover:bg-slate-50"
                   >
-                    Open Render <ExternalLink size={12} />
+                    Open API <ExternalLink size={12} />
                   </a>
                   <a
-                    href={`${url}/api`}
+                    href={url + docs}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Swagger / Docs for ${brand.name}`}

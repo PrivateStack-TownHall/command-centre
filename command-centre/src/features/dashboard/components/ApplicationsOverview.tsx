@@ -10,6 +10,7 @@ import {
   FolderKanban,
   Globe,
   Heart,
+  Home,
   ImageIcon,
   MessageSquareText,
   MessagesSquare,
@@ -48,6 +49,12 @@ const DOMAIN_METRICS: Record<
   string,
   Array<{ label: string; path: string; icon: LucideIcon; colorClass: string }>
 > = {
+  nomad: [
+    { label: "Products", path: "products.total", icon: Package, colorClass: "text-emerald-600" },
+  ],
+  "medieval-airbnb": [
+    { label: "Properties", path: "properties.total", icon: Home, colorClass: "text-amber-600" },
+  ],
   "pineapple-stack": [
     { label: "Threads", path: "threads.total", icon: MessagesSquare, colorClass: "text-amber-600" },
     { label: "Comments", path: "comments.total", icon: MessageSquareText, colorClass: "text-violet-600" },
@@ -108,9 +115,7 @@ function getAppMetricRows(app: CommandCentreApplication): MetricRow[] {
 
 function ApplicationsOverview({ applications }: ApplicationsOverviewProps) {
   const navigate = useNavigate();
-  const liveApps = applications.filter(
-    (app) => app.id !== "medieval-airbnb" && app.id !== "nomad",
-  );
+  const liveApps = applications.filter((app) => app.rawStats != null);
 
   return (
     <section className="cc-card p-5">
@@ -120,12 +125,12 @@ function ApplicationsOverview({ applications }: ApplicationsOverviewProps) {
             Ecosystem Domain Metrics
           </h2>
           <p className="text-xs text-slate-500">
-            Live entity counts across all 10 deployed Commerce Core and Operations Core APIs.
+            Entity counts across {liveApps.length} applications.
           </p>
         </div>
       </div>
 
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {liveApps.map((app) => {
           const metrics = getAppMetricRows(app);
           const brand = getBrandTheme(app.id);

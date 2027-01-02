@@ -50,8 +50,8 @@ export default function EcosystemMapPage() {
       : null;
   }, [dashboard]);
 
-  const onlineCount = dashboard?.summary.online ?? 10;
-  const deployedCount = dashboard?.summary.deployed ?? 10;
+  const onlineCount = dashboard?.summary.online ?? 0;
+  const deployedCount = dashboard?.summary.deployed ?? APPLICATIONS.filter((app) => app.url.trim()).length;
 
   return (
     <div className="space-y-5">

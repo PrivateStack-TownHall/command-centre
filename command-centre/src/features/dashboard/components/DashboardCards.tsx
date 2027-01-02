@@ -16,25 +16,22 @@ interface DashboardCardsProps {
   dashboard: BffDashboard;
 }
 
-function sumPrimaryEntities(dashboard: BffDashboard): number {
-  let total = 0;
-  for (const app of dashboard.applications) {
-    const s = app.stats ?? undefined;
-    total +=
-      getStatValue(s, "products.total") ??
-      getStatValue(s, "threads.total") ??
-      getStatValue(s, "employees.total") ??
-      getStatValue(s, "posts.total") ??
-      getStatValue(s, "books.total") ??
-      0;
-  }
-  return total;
+function primaryEntityCount(stats: Record<string, unknown> | null): number {
+  const data = stats ?? undefined;
+  return (
+    getStatValue(data, "products.total") ??
+    getStatValue(data, "properties.total") ??
+    getStatValue(data, "threads.total") ??
+    getStatValue(data, "employees.total") ??
+    getStatValue(data, "posts.total") ??
+    getStatValue(data, "books.total") ??
+    0
+  );
 }
 
 export default function DashboardCards({ dashboard }: DashboardCardsProps) {
   const navigate = useNavigate();
 
-  const totalEntities = sumPrimaryEntities(dashboard);
   const totalOrders = dashboard.summary.orders.total;
   const totalReviews = dashboard.summary.reviews.total;
   const avgRating = dashboard.summary.reviews.averageRating;
@@ -44,15 +41,8 @@ export default function DashboardCards({ dashboard }: DashboardCardsProps) {
   // Per-app distribution bars give each sparkline real data shape
   const entityBars = dashboard.applications
     .filter((a) => a.deployed)
-    .map((a) => ({
-      v:
-        getStatValue(a.stats ?? undefined, "products.total") ??
-        getStatValue(a.stats ?? undefined, "threads.total") ??
-        getStatValue(a.stats ?? undefined, "employees.total") ??
-        getStatValue(a.stats ?? undefined, "posts.total") ??
-        getStatValue(a.stats ?? undefined, "books.total") ??
-        1,
-    }));
+    .map((a) => ({ v: primaryEntityCount(a.stats) }));
+  const totalEntities = entityBars.reduce((sum, entry) => sum + entry.v, 0);
 
   const orderBars = dashboard.applications
     .filter((a) => a.orders !== null)
