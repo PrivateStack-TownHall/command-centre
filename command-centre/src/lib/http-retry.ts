@@ -33,6 +33,8 @@ export function isRetryableError(error: unknown): boolean {
 }
 
 export function shouldRetryRequest(failureCount: number, error: unknown): boolean {
+  // The BFF already handles Retry-After and its own cooldown.
+  if ((error as HttpLikeError | undefined)?.response?.status === 429) return false;
   return failureCount < MAX_RETRIES && isRetryableError(error);
 }
 

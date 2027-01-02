@@ -125,6 +125,7 @@ export interface ApplicationConfig {
   /** Liveness check. "/health" where it exists; the commerce apps without
    *  it answer GET "/" with `{ success: true }`, which is enough for UP/DOWN. */
   healthEndpoint?: string;
+  docsEndpoint?: string;
   /** Public endpoints used by the cross-app pages (Reviews, Orders). */
   publicEndpoints?: PublicEndpointsConfig;
   /** Contextual "click a row to see related items" panel — used where
@@ -462,8 +463,7 @@ export const APPLICATION_CONFIG = {
   } as ApplicationConfig,
 
   // ───────────────────────────────────────────────────────────────────
-  // TEMPLATE — no real backend yet. Mirrors the commerce-core shape
-  // until the real API is confirmed (see earlier TEMPLATE notes).
+  // Booking Core — public catalogs with nested pagination metadata.
   // ───────────────────────────────────────────────────────────────────
   "medieval-airbnb": {
     app: getApp("medieval-airbnb"),
@@ -471,6 +471,8 @@ export const APPLICATION_CONFIG = {
     color: "medieval",
     entityName: "Property",
     entityPluralName: "Properties",
+    statsEndpoint: "/stats",
+    healthEndpoint: "/health",
     publicEndpoints: { reviews: null, orders: null },
 
     resources: defineResources([
@@ -478,13 +480,22 @@ export const APPLICATION_CONFIG = {
         key: "entities",
         label: "Properties",
         icon: Home,
-        endpoint: "/properties",
+        endpoint: "/public/properties",
         paginated: true,
-        params: COMMERCE_ENTITY_PARAMS,
-        columns: commerceEntityColumns(Home, "medieval", "per night"),
+        statsKey: "properties.total",
+        columns: [
+          { accessorKey: "name", header: "Property" },
+          { accessorKey: "place", header: "Location" },
+          { accessorKey: "type", header: "Type" },
+          { accessorKey: "capacity", header: "Guests" },
+          { accessorKey: "price", header: "Price per night" },
+          { accessorKey: "rating", header: "Rating" },
+        ],
       },
-      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/property-categories", columns: categoryColumns },
-      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/property-images", columns: imageColumns },
+      { key: "bookings", label: "Bookings", icon: Receipt, endpoint: "/public/bookings", paginated: true, statsKey: "bookings.total" },
+      { key: "invitations", label: "Invitations", icon: UserCheck, endpoint: "/public/invitations", paginated: true, statsKey: "invitations.total" },
+      { key: "favorites", label: "Favorites", icon: Heart, endpoint: "/public/favorites", paginated: true },
+      { key: "settings", label: "Settings", icon: Settings, endpoint: "/public/settings" },
     ]),
   } as ApplicationConfig,
 
@@ -492,22 +503,35 @@ export const APPLICATION_CONFIG = {
     app: getApp("nomad"),
     emoji: "🧭",
     color: "nomad",
-    entityName: "Gear",
-    entityPluralName: "Rental Gear",
-    publicEndpoints: { reviews: null, orders: null },
+    entityName: "Product",
+    entityPluralName: "Products",
+    statsEndpoint: "/stats",
+    healthEndpoint: "/health",
+    publicEndpoints: { reviews: "/public/reviews", orders: null },
 
     resources: defineResources([
       {
         key: "entities",
-        label: "Rental Gear",
+        label: "Products",
         icon: Compass,
-        endpoint: "/listings",
+        endpoint: "/public/products",
         paginated: true,
-        params: COMMERCE_ENTITY_PARAMS,
-        columns: commerceEntityColumns(Compass, "nomad", "per booking"),
+        statsKey: "products.total",
+        columns: [
+          { accessorKey: "name", header: "Product" },
+          { accessorKey: "brand", header: "Brand" },
+          { accessorKey: "category", header: "Category" },
+          { accessorKey: "stock", header: "Stock" },
+          { accessorKey: "price", header: "Price" },
+          { accessorKey: "rentPricePerDay", header: "Rental per day" },
+        ],
       },
-      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/listing-categories", columns: categoryColumns },
-      { key: "images", label: "Images", icon: ImageIcon, endpoint: "/listing-images", columns: imageColumns },
+      { key: "categories", label: "Categories", icon: FolderKanban, endpoint: "/categories" },
+      { key: "orderItems", label: "Orders", icon: Receipt, endpoint: "/public/orders", paginated: true, statsKey: "orders.total" },
+      { key: "rentals", label: "Rentals", icon: History, endpoint: "/public/rentals", paginated: true, statsKey: "rentals.total" },
+      { key: "returns", label: "Returns", icon: ArrowLeftRight, endpoint: "/public/returns", paginated: true, statsKey: "returns.total" },
+      { key: "cart", label: "Cart Items", icon: ShoppingCart, endpoint: "/public/cart", paginated: true },
+      { key: "favorites", label: "Favorites", icon: Heart, endpoint: "/public/favorites", paginated: true },
     ]),
   } as ApplicationConfig,
 } as const;

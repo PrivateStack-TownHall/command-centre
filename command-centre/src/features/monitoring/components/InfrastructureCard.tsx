@@ -303,7 +303,7 @@ export default function InfrastructureCard({
           {[
             {
               name: "Render Web Services",
-              sub: `${onlineCount}/${deployedCount || 10} APIs Online`,
+              sub: `${onlineCount}/${deployedCount} APIs Online`,
               pct: renderPct,
               color: "bg-emerald-500",
               note: `Checked ${formattedTime}`,

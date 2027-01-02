@@ -129,11 +129,9 @@ export default function AppHeader() {
 
   const onlineCount = dashboard?.summary.online ?? 0;
   const offlineCount = dashboard?.summary.offline ?? 0;
-  const totalApps = dashboard?.summary.applications ?? 12;
-  const pendingCount = Math.max(
-    0,
-    totalApps - (dashboard?.summary.deployed ?? 10),
-  );
+  const totalApps = dashboard?.summary.applications ?? ORDERED_BRAND_IDS.length;
+  const deployedCount = dashboard?.summary.deployed ?? totalApps;
+  const pendingCount = Math.max(0, totalApps - deployedCount);
 
   return (
     <>
@@ -160,7 +158,7 @@ export default function AppHeader() {
             {/* Active Page Quick Pill on larger screens */}
             <div className="hidden items-center gap-1.5 rounded-md border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-xs backdrop-blur-md lg:inline-flex">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span>{onlineCount}/10 APIs Online</span>
+              <span>{onlineCount}/{deployedCount} APIs Online</span>
             </div>
 
             {/* Deep Navy Popover Menu (matches new design mockup) */}

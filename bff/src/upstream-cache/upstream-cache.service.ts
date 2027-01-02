@@ -151,7 +151,7 @@ export class UpstreamCacheService {
     if (existing) return existing;
 
     const promise = (async () => {
-      const response = await this.http.get(app.baseUrl, endpoint);
+      const response = await this.http.get(app.baseUrl, endpoint, app.rateLimitFallbackUrl);
       this.setEntry(key, response.body);
       return response.body;
     })().finally(() => {

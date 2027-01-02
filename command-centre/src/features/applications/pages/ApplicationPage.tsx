@@ -719,7 +719,7 @@ function ApplicationPageContent({ appId }: { appId: string | undefined }) {
 
             {isDeployed && (
               <a
-                href={`${baseUrl.replace(/\/+$/, "")}/api`}
+                href={`${baseUrl.replace(/\/+$/, "")}${config.docsEndpoint ?? "/api"}`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0F2D6B] px-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0A204E]"

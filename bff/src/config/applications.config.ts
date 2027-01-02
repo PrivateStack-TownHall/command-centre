@@ -5,7 +5,7 @@
  * (confirmed against each backend's Swagger).
  */
 
-export type ApplicationGroup = "commerce-core" | "operations-core" | "template";
+export type ApplicationGroup = "commerce-core" | "operations-core" | "booking-core";
 
 export interface ApplicationDefinition {
   id: string;
@@ -18,6 +18,8 @@ export interface ApplicationDefinition {
    *  `{ success: true }`, which is enough for UP/DOWN. */
   healthEndpoint?: string;
   statsEndpoint?: string;
+  /** Public paginated list for APIs that expose totals only in meta.pagination. */
+  catalog?: { endpoint: string; key: "products" | "properties" };
   /** Process, memory and database information. */
   monitoringEndpoint?: string;
   /** Public feed of recent events. */
@@ -153,21 +155,32 @@ export const APPLICATIONS: readonly ApplicationDefinition[] = [
     id: "medieval-airbnb",
     name: "Medieval Airbnb",
     emoji: "🏡",
-    group: "template",
+    group: "booking-core",
     urlEnv: "MEDIEVAL_AIRBNB_URL",
+    healthEndpoint: "/health",
+    statsEndpoint: "/stats",
+    monitoringEndpoint: "/monitoring",
+    activitiesEndpoint: "/activities",
   },
   {
     id: "nomad",
     name: "Nomad",
     emoji: "🧭",
-    group: "template",
+    group: "booking-core",
     urlEnv: "NOMAD_URL",
+    healthEndpoint: "/health",
+    statsEndpoint: "/stats",
+    monitoringEndpoint: "/monitoring",
+    activitiesEndpoint: "/activities",
+    reviewsEndpoint: "/public/reviews",
+    ordersEndpoint: "/public/orders",
   },
 ];
 
 /** An application with its base URL resolved from the environment. */
 export interface ResolvedApplication extends ApplicationDefinition {
   baseUrl: string;
+  rateLimitFallbackUrl?: string;
   deployed: boolean;
 }
 
@@ -177,6 +190,8 @@ export function resolveApplications(
   return APPLICATIONS.map((app) => {
     const baseUrl = (env[app.urlEnv] ?? "").trim().replace(/\/+$/, "");
 
-    return { ...app, baseUrl, deployed: baseUrl.length > 0 };
+    const fallbackKey = app.urlEnv.replace(/_URL$/, "_FALLBACK_URL");
+    const rateLimitFallbackUrl = env[fallbackKey]?.trim().replace(/\/+$/, "");
+    return { ...app, baseUrl, rateLimitFallbackUrl, deployed: baseUrl.length > 0 };
   });
 }

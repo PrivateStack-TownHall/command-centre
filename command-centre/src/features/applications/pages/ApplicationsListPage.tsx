@@ -36,6 +36,7 @@ function getPrimaryCountLabel(
   if (!stats) return null;
   const candidates: Array<[string, string]> = [
     ["products.total", "products"],
+    ["properties.total", "properties"],
     ["threads.total", "threads"],
     ["employees.total", "employees"],
     ["posts.total", "posts"],
@@ -110,9 +111,9 @@ export default function ApplicationsListPage() {
               Total Ecosystem Brands
             </div>
             <div className="font-data text-2xl font-extrabold text-slate-900">
-              12{" "}
+              {dashboard?.summary.applications ?? Object.keys(APPLICATION_CONFIG).length}{" "}
               <span className="text-xs font-semibold text-emerald-600">
-                10 Deployed
+                {dashboard?.summary.deployed ?? Object.values(APPLICATION_CONFIG).filter(({ app }) => app.url.trim()).length} Deployed
               </span>
             </div>
           </div>
@@ -181,7 +182,7 @@ export default function ApplicationsListPage() {
             <div className="font-data text-2xl font-extrabold text-slate-900">
               2{" "}
               <span className="text-xs font-semibold text-slate-400">
-                Hospitality Blueprints
+                Hospitality & Outdoor Gear
               </span>
             </div>
           </div>

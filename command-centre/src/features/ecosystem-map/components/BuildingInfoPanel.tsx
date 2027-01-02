@@ -238,7 +238,7 @@ export default function BuildingInfoPanel({
 
             {isDeployed && (
               <a
-                href={`${config.app.url.replace(/\/+$/, "")}/api`}
+                href={`${config.app.url.replace(/\/+$/, "")}${config.docsEndpoint ?? "/api"}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"

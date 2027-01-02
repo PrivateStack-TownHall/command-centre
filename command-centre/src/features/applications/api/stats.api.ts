@@ -18,7 +18,14 @@ export const statsApi = {
 
     const body: unknown = response.data;
 
-    return body && typeof body === "object" ? (body as StatsResponse) : {};
+    if (body && typeof body === "object") {
+      const record = body as StatsResponse;
+      return record.data && typeof record.data === "object" && !Array.isArray(record.data)
+        ? (record.data as StatsResponse)
+        : record;
+    }
+
+    return {};
   },
 };
 
