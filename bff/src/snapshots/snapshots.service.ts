@@ -292,7 +292,7 @@ export class SnapshotsService {
         this.repository.saveRefreshResult(app.id, data, errors, fetchedAt),
       ];
 
-      if (data.health) {
+      if (data.health && errors.health !== "HTTP 429") {
         writes.push(
           this.repository.recordHealthCheck(app.id, {
             status: data.health.status,
