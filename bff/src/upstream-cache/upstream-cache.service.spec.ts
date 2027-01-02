@@ -27,7 +27,7 @@ describe("UpstreamCacheService", () => {
       id: "nomad",
       name: "Nomad",
       emoji: "🧭",
-      group: "template",
+      group: "booking-core",
       urlEnv: "NOMAD_URL",
       baseUrl: "",
       deployed: false,

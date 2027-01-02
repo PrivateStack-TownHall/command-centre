@@ -37,9 +37,12 @@ describe("normalizeHealth", () => {
 });
 
 describe("normalizeStats", () => {
-  it("drops the success flag", () => {
+  it("drops the success flag and unwraps data envelopes", () => {
     expect(normalizeStats({ success: true, products: { total: 42 } })).toEqual({
       products: { total: 42 },
+    });
+    expect(normalizeStats({ success: true, data: { products: { total: 41 } } })).toEqual({
+      products: { total: 41 },
     });
     expect(normalizeStats("nope")).toBeNull();
   });

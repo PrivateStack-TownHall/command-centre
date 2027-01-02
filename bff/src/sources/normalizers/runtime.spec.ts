@@ -21,6 +21,21 @@ describe("normalizeMonitoring", () => {
     expect(section.generatedAt).toBe("2026-06-18T00:00:00.000Z");
   });
 
+  it("reads a /monitoring body wrapped in a data envelope", () => {
+    const section = normalizeMonitoring({
+      success: true,
+      data: {
+        application: "Nomad",
+        node: { version: "v22.14.0", uptime: 88, platform: "linux", environment: "production" },
+        memory: { rss: 50000000, heapTotal: 25000000, heapUsed: 15000000 },
+        database: { status: "CONNECTED", latency: 4.2 },
+        response: { generatedAt: "2026-06-18T00:00:00.000Z" },
+      },
+    });
+    expect(section.node.uptimeSeconds).toBe(88);
+    expect(section.database).toEqual({ status: "CONNECTED", latencyMs: 4.2 });
+  });
+
   it("fills every field with null when the body is empty or odd", () => {
     const section = normalizeMonitoring("nope");
 

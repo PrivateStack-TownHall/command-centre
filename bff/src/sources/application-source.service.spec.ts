@@ -23,6 +23,28 @@ const makeApp = (overrides: Partial<ResolvedApplication> = {}): ResolvedApplicat
 });
 
 describe("ApplicationSourceService", () => {
+  it("reads booking health and totals from the public API envelopes", async () => {
+    const http = {
+      get: jest.fn(async (_url: string, path: string) => ({
+        body: path === "/health"
+          ? { success: true, data: { status: "UP", database: "CONNECTED" } }
+          : { success: true, data: [], meta: { pagination: { total: 15 } } },
+        latencyMs: 10,
+      })),
+    } as unknown as UpstreamHttpClient;
+    const service = new ApplicationSourceService(http);
+    const result = await service.collect(makeApp({
+      catalog: { endpoint: "/public/properties", key: "properties" },
+      monitoringEndpoint: undefined,
+      activitiesEndpoint: undefined,
+      reviewsEndpoint: undefined,
+      ordersEndpoint: undefined,
+    }), emptySnapshotData(), 5);
+    expect(result.data.health).toMatchObject({ status: "UP", database: "CONNECTED" });
+    expect(result.data.stats).toEqual({ properties: { total: 15 } });
+    expect(result.errors).toEqual({});
+  });
+
   it("probes /health first, then fetches secondary sections and seeds upstream cache", async () => {
     const order: string[] = [];
     const http = {
@@ -74,7 +96,7 @@ describe("ApplicationSourceService", () => {
 
     // Only /health was called — secondary endpoints were short-circuited!
     expect(http.get).toHaveBeenCalledTimes(1);
-    expect(http.get).toHaveBeenCalledWith("https://kings-brew.test", "/health");
+    expect(http.get).toHaveBeenCalledWith("https://kings-brew.test", "/health", undefined);
 
     expect(result.data.health).toMatchObject({ status: "DOWN", reachable: false });
     // Previous stats preserved despite upstream outage.

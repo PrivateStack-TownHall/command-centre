@@ -33,6 +33,10 @@ describe("UpstreamHttpClient", () => {
   beforeAll(async () => {
     server = createServer((req, res) => {
       hits += 1;
+      if (req.url === "/limited") {
+        res.writeHead(429, { "Retry-After": "120" }).end();
+        return;
+      }
       if (req.url === "/wakes-up" && hits < 3) {
         res.writeHead(503).end();
         return;
@@ -67,5 +71,31 @@ describe("UpstreamHttpClient", () => {
     hits = 0;
     await expect(client().get(baseUrl, "/missing")).rejects.toThrow();
     expect(hits).toBe(1);
+  });
+
+  it("shares simultaneous reads but allows a later refresh", async () => {
+    hits = 0;
+    const instance = client();
+    const results = await Promise.all([
+      instance.get(baseUrl, "/health"),
+      instance.get(baseUrl, "/health"),
+    ]);
+    expect(results[0].body).toEqual({ status: "UP" });
+    expect(results[1].body).toEqual(results[0].body);
+    expect(hits).toBe(1);
+    await instance.get(baseUrl, "/health");
+    expect(hits).toBe(2);
+    instance.onModuleDestroy();
+  });
+
+  it("uses the local fallback and suppresses more upstream calls during Retry-After", async () => {
+    hits = 0;
+    const instance = client();
+    const fallbackUrl = baseUrl.replace("127.0.0.1", "localhost") + "/local";
+    const fallback = await instance.get(baseUrl, "/limited", fallbackUrl);
+    expect(fallback.body).toEqual({ status: "UP" });
+    await expect(instance.get(baseUrl, "/health")).rejects.toMatchObject({ status: 429 });
+    expect(hits).toBe(2);
+    instance.onModuleDestroy();
   });
 });
