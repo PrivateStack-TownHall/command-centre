@@ -36,9 +36,9 @@ export interface MonitoringSection {
   generatedAt: string | null;
 }
 
-/** Reads GET /monitoring; every field is optional. */
+/** Reads GET /monitoring (both flat and `{ success, data: {...} }` envelopes); every field is optional. */
 export function normalizeMonitoring(body: unknown): MonitoringSection {
-  const data = isObject(body) ? body : {};
+  const data = isObject(body) && isObject(body.data) ? body.data : isObject(body) ? body : {};
   const node = isObject(data.node) ? data.node : {};
   const memory = isObject(data.memory) ? data.memory : {};
   const database = isObject(data.database) ? data.database : {};

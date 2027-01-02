@@ -14,6 +14,7 @@ import type {
 import { UpstreamCacheService } from "../upstream-cache/upstream-cache.service";
 
 import {
+  catalogStats,
   normalizeHealth,
   normalizeMonitoring,
   normalizeStats,
@@ -53,7 +54,11 @@ export class ApplicationSourceService {
     const secondaryTasks: Array<
       [Exclude<SnapshotSection, "health">, string | undefined, (body: unknown) => void]
     > = [
-      ["stats", app.statsEndpoint, (body) => (data.stats = normalizeStats(body))],
+      [
+        "stats",
+        app.catalog ? `${app.catalog.endpoint}?limit=1&page=1` : app.statsEndpoint,
+        (body) => (data.stats = app.catalog ? catalogStats(body, app.catalog.key) : normalizeStats(body)),
+      ],
       ["monitoring", app.monitoringEndpoint, (body) => (data.monitoring = normalizeMonitoring(body))],
       ["activities", app.activitiesEndpoint, (body) => (data.activities = summarizeActivities(body, latestLimit))],
       ["reviews", app.reviewsEndpoint, (body) => (data.reviews = summarizeReviews(body, latestLimit))],
@@ -64,18 +69,18 @@ export class ApplicationSourceService {
       data.health = null;
     } else {
       try {
-        const healthResponse = await this.http.get(app.baseUrl, app.healthEndpoint);
+        const healthResponse = await this.http.get(app.baseUrl, app.healthEndpoint, app.rateLimitFallbackUrl);
         this.upstreamCache?.seed(app.id, app.healthEndpoint, healthResponse.body);
         data.health = normalizeHealth(healthResponse.body, healthResponse.latencyMs);
       } catch (error) {
         const healthError = describeUpstreamError(error);
         errors.health = healthError;
         // An unreachable backend is a fact worth showing, not stale data.
-        data.health = unreachableHealth();
+        if (healthError !== "HTTP 429") data.health = unreachableHealth();
 
         // When the host itself is unreachable or returning 5xx/429/408, skip
         // firing 5 more retry storms against the same dead server.
-        if (isRetryableError(error)) {
+        if (healthError === "HTTP 429" || isRetryableError(error)) {
           for (const [section, endpoint] of secondaryTasks) {
             if (!endpoint) {
               data[section] = null;
@@ -89,22 +94,19 @@ export class ApplicationSourceService {
       }
     }
 
-    await Promise.all(
-      secondaryTasks.map(async ([section, endpoint, apply]) => {
-        if (!endpoint) {
-          data[section] = null;
-          return;
-        }
-
-        try {
-          const response = await this.http.get(app.baseUrl, endpoint);
-          this.upstreamCache?.seed(app.id, endpoint, response.body);
-          apply(response.body);
-        } catch (error) {
-          errors[section] = describeUpstreamError(error);
-        }
-      }),
-    );
+    for (const [section, endpoint, apply] of secondaryTasks) {
+      if (!endpoint) {
+        data[section] = null;
+        continue;
+      }
+      try {
+        const response = await this.http.get(app.baseUrl, endpoint, app.rateLimitFallbackUrl);
+        apply(response.body);
+        this.upstreamCache?.seed(app.id, endpoint, response.body);
+      } catch (error) {
+        errors[section] = describeUpstreamError(error);
+      }
+    }
 
     return { data, errors };
   }

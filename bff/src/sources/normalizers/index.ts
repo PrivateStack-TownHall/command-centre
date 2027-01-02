@@ -42,9 +42,9 @@ export interface HealthSection {
 
 /** `/health` answers `{ status: "UP" }`; `GET /` answers `{ success: true }`. */
 export function normalizeHealth(body: unknown, latencyMs: number): HealthSection {
-  const data = isObject(body) ? body : {};
+  const data = isObject(body) && isObject(body.data) ? body.data : isObject(body) ? body : {};
   const isUp =
-    typeof data.status === "string" ? data.status === "UP" : data.success === true;
+    typeof data.status === "string" ? data.status === "UP" : isObject(body) && body.success === true;
 
   return {
     status: isUp ? "UP" : "DOWN",
@@ -65,9 +65,21 @@ export const unreachableHealth = (): HealthSection => ({
   uptimeSeconds: null,
 });
 
-/** `/stats` counts, without the envelope's `success` flag. */
+/** Booking APIs return their public catalog total in the pagination envelope. */
+export function catalogStats(body: unknown, key: string): Json {
+  const meta = isObject(body) && isObject(body.meta) ? body.meta : null;
+  const pagination = meta && isObject(meta.pagination) ? meta.pagination : null;
+  const total = num(pagination?.total);
+  if (total === null || !Number.isSafeInteger(total) || total < 0) {
+    throw new Error("Missing catalog total");
+  }
+  return { [key]: { total } };
+}
+
+/** `/stats` counts: accepts both flat bodies and `{ success, data: {...} }` envelopes. */
 export function normalizeStats(body: unknown): Json | null {
   if (!isObject(body)) return null;
+  if (isObject(body.data)) return body.data;
 
   const { success: _success, ...stats } = body;
 
@@ -117,10 +129,10 @@ export function summarizeReviews(body: unknown, limit: number): ReviewsSection {
             (review.productId as number | string | undefined) ??
             (review.bookId as number | string | undefined) ??
             null,
-          productName: str(product.name) ?? str(book.title),
+          productName: str(product.name) ?? str(book.title) ?? str(review.productName),
           rating: num(review.rating),
-          comment: str(review.comment),
-          customerName: str(user.fullName),
+          comment: str(review.comment) ?? str(review.body),
+          customerName: str(user.fullName) ?? str(review.userName),
           createdAt: str(review.createdAt),
         };
       }),
@@ -152,7 +164,7 @@ export function summarizeOrders(body: unknown, limit: number): OrdersSection {
   for (const order of orders) {
     const status = str(order.status) ?? "UNKNOWN";
     byStatus[status] = (byStatus[status] ?? 0) + 1;
-    totalAmount += num(order.totalAmount) ?? 0;
+    totalAmount += num(order.totalAmount) ?? num(order.total) ?? 0;
   }
 
   return {
@@ -167,11 +179,11 @@ export function summarizeOrders(body: unknown, limit: number): OrdersSection {
 
         return {
           id: (order.id as number | string | undefined) ?? null,
-          orderNumber: str(order.orderNumber),
+          orderNumber: str(order.orderNumber) ?? str(order.number),
           status: str(order.status),
-          totalAmount: num(order.totalAmount),
-          customerName: str(user.fullName),
-          itemCount: Array.isArray(order.items) ? order.items.length : 0,
+          totalAmount: num(order.totalAmount) ?? num(order.total),
+          customerName: str(user.fullName) ?? str(order.customerName),
+          itemCount: Array.isArray(order.items) ? order.items.length : num(order.itemCount) ?? 0,
           createdAt: str(order.createdAt),
         };
       }),
